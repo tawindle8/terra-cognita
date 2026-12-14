@@ -289,7 +289,7 @@ const counted=id=>id===home()||st('c_'+id)==='e';
 const look=id=>id===home()?'h':(st('c_'+id)||'');
 const HOUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg>';
 function homeView(){const m=META[home()],a=innerWidth<600?3.3:2.5;return m?{lat:m[5],lng:m[6],altitude:a}:{lat:28,lng:-30,altitude:a}}
-function setHome(id){const prev=clone(E.get('settings')),v=clone(E.get('settings'));if(id)v.home=id;else delete v.home;put('settings',v);if(sheetK)renderSheet();toast(id?META[id][0]+' is now your home country':'Home country removed',()=>{put('settings',prev);if(sheetK)renderSheet()})}
+function setHome(id){const v=clone(E.get('settings'));if(id)v.home=id;else delete v.home;put('settings',v);if(sheetK)renderSheet()}
 let ugly=0;
 function inPoly(lon,lat,f){
   const g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
@@ -393,7 +393,7 @@ function renderList(){
   $('rows').innerHTML=h;
 }
 $('rows').onclick=e=>{
-  const t=e.target.closest('[data-t]');if(t){const k=t.dataset.t,v=clone(E.get(k)),prev=clone(E.get(k));v.s=v.s==='e'?undefined:'e';if(!v.s)delete v.s;put(k,v);undoable((v.s?'Explored ':'Unmarked ')+info(k).title,k,prev);return}
+  const t=e.target.closest('[data-t]');if(t){const k=t.dataset.t,v=clone(E.get(k)),prev=clone(E.get(k));v.s=v.s==='e'?undefined:'e';if(!v.s)delete v.s;put(k,v);return}
   const o=e.target.closest('[data-o]');if(o){openSheet(o.dataset.o,true)}
 };
 
@@ -453,7 +453,6 @@ function refresh(){
 let tt=0,undoFn=null;
 function toast(msg,fn){$('toastT').textContent=msg;undoFn=fn||null;$('toastB').style.display=fn?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),fn?5000:3200)}
 $('toastB').onclick=()=>{if(undoFn)undoFn();$('toast').classList.remove('on')};
-function undoable(msg,k,prev){toast(msg,()=>put(k,prev))}
 
 /* ---------- sheet ---------- */
 let sheetK='';
@@ -492,7 +491,7 @@ $('sheet').addEventListener('click',e=>{
   const o=e.target.closest('[data-o]');if(o){openSheet(o.dataset.o,true);return}
   if(!a)return;const act=a.dataset.a,v=cur(),prev=clone(E.get(k));
   if(act==='close')closeSheet();
-  if(act==='se'||act==='sn'){const s=act==='se'?'e':'n';if(v.s===s)delete v.s;else v.s=s;put(k,v);renderSheet();undoable((v.s?(v.s==='e'?'Explored ':'Next up: '):'Cleared ')+info(k).title,k,prev)}
+  if(act==='se'||act==='sn'){const s=act==='se'?'e':'n';if(v.s===s)delete v.s;else v.s=s;put(k,v);renderSheet()}
   if(act==='rm'||act==='rp'){v.r=Math.max(0,Math.min(10,Math.round(((v.r!=null?v.r:5)+(act==='rp'?.1:-.1))*10)/10));put(k,v,true);renderSheet()}
   if(act==='rc'){delete v.r;put(k,v);renderSheet()}
   if(act==='sethome')setHome(k.slice(2));
