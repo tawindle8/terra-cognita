@@ -532,7 +532,32 @@ $('vDel').onclick=()=>{const k=sheetK,v=cur(),prev=clone(E.get(k));v.ph=(v.ph||[
 
 /* ---------- add place ---------- */
 let CITIES=null;
-async function loadCities(){if(CITIES)return CITIES;const t=await (await fetch('cities.txt')).text();CITIES=t.split('\n').map(l=>{const[n,c,la,lo]=l.split('|');return{n,c,la:+la,lo:+lo,s:norm(n)}});return CITIES}
+const cnorm=t=>norm(t).replace(/[^a-z0-9]+/g,' ').trim();
+let cityLoad=null;
+function loadCities(){return cityLoad||(cityLoad=fetch('cities.txt').then(r=>{if(!r.ok)throw new Error('cities');return r.text()}).then(t=>{CITIES=t.split('\n').map(l=>{const[n,c,la,lo,st]=l.split('|');const s=cnorm(n);return{n,c,la:+la,lo:+lo,st:st||'',w:' '+s,k:s.replace(/ /g,'')}});return CITIES}).catch(e=>{cityLoad=null;throw e}))}
+let CBN=null;
+function countryNames(){if(CBN)return CBN;CBN=new Map();for(const [id,m] of Object.entries(META)){CBN.set(cnorm(m[0]),id);(ALIAS[id]||'').split('|').forEach(a=>{const k=cnorm(a);if(k.length>=2&&!CBN.has(k))CBN.set(k,id)})}return CBN}
+function splitCountry(q){const w=q.split(' ');for(let i=1;i<w.length;i++){const id=countryNames().get(w.slice(i).join(' '));if(id)return{q:w.slice(0,i).join(' '),cid:id}}return{q,cid:''}}
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(c[j]<lo)lo=c[j]}if(lo>max)return max+1;p=c}return p[b.length]}
+// Finds towns by name: prefix first, then any word, then small typos; "cortina italy" limits to Italy; drops trailing words when nothing matches.
+function findCities(C,raw,cid,limit){
+  const sp=splitCountry(cnorm(raw));cid=sp.cid||cid;
+  const run=(q,cid)=>{const out=[],seen=new Set(),k=q.replace(/ /g,'');if(!k)return out;
+    const pass=t=>{for(let n=0;n<C.length&&out.length<limit;n++){const c=C[n];if(seen.has(n)||(cid&&c.c!==cid))continue;if(t(c)){out.push(n);seen.add(n)}}};
+    pass(c=>c.k.startsWith(k));
+    if(out.length<limit)pass(c=>c.w.includes(' '+q));
+    const max=k.length>=12?3:k.length>=8?2:k.length>=5?1:0;
+    if(out.length<limit&&max)pass(c=>c.k[0]===k[0]&&lev(k,c.k.slice(0,k.length),max)<=max);
+    return out};
+  let ids=run(sp.q,cid),approx=false;
+  if(!ids.length&&cid&&!sp.cid)ids=run(sp.q,'');
+  const words=sp.q.split(' ');
+  while(!ids.length&&words.length>1){words.pop();ids=run(words.join(' '),cid);approx=true}
+  return{ids,approx};
+}
+const cityRow=(n,C)=>{const c=C[n],m=META[c.c];return '<button class="row" data-city="'+n+'"><span class="fl">'+esc(m?m[4]:'📍')+'</span><span class="nm">'+esc(c.n)+'<small>'+esc((c.st?c.st+', ':'')+(m?m[0]:''))+'</small></span></button>'};
+let pendingName='',sugTok=0;
 let addCid='';
 function openAdd(cid){
   addCid=cid||'';sheetK='';sel='';if(tab!=='globe')setTab('globe');
@@ -543,17 +568,16 @@ function openAdd(cid){
   $('sheet').classList.add('on');setTimeout(()=>$('cityQ')&&$('cityQ').focus(),300);loadCities();
 }
 $('sheet').addEventListener('input',async e=>{
-  if(e.target.id!=='cityQ')return;const q=norm(e.target.value.trim());if(!q){$('sug').innerHTML='';return}
-  const C=await loadCities();const res=[];
-  const score=c=>(c.s.startsWith(q)?0:2)+(addCid&&c.c!==addCid?1:0);
-  for(const c of C){if(c.s.includes(q)){res.push(c);if(res.length>400)break}}
-  res.sort((a,b)=>score(a)-score(b));
-  $('sug').innerHTML=res.slice(0,8).map(c=>{const m=META[c.c];return '<button class="row" data-city="'+C.indexOf(c)+'"><span class="fl">'+esc(m?m[4]:'')+'</span><span class="nm">'+esc(c.n)+'<small>'+esc(m?m[0]:'')+'</small></span></button>'}).join('')||'<p class="empty">No city by that name. Try dropping a pin instead.</p>';
+  if(e.target.id!=='cityQ')return;const raw=e.target.value.trim(),tok=++sugTok;if(!raw){$('sug').innerHTML='';return}
+  let C;try{if(!CITIES)$('sug').innerHTML='<p class="empty">Loading towns…</p>';C=await loadCities()}catch(err){$('sug').innerHTML='<p class="empty">Towns could not load. Drop a pin instead.</p>';return}
+  if(tok!==sugTok)return;
+  const r=findCities(C,raw,addCid,8);
+  $('sug').innerHTML=r.ids.length?(r.approx?'<p class="note" style="padding:8px 4px 0">No exact match. Closest towns:</p>':'')+r.ids.map(n=>cityRow(n,C)).join(''):'<p class="empty">No town by that name. Drop a pin instead.</p>';
 });
 $('sheet').addEventListener('click',e=>{
   const b=e.target.closest('[data-city]');if(b){const c=CITIES[+b.dataset.city];newPlace(c.n,c.la,c.lo,c.c);return}
   const pv=e.target.closest('[data-pv]');if(pv&&preview){const p=preview;preview=null;newPlace(p.n,p.lat,p.lon,p.c,pv.dataset.pv);return}
-  const a=e.target.closest('[data-a="drop"]');if(a)startDrop('');
+  const a=e.target.closest('[data-a="drop"]');if(a){pendingName=$('cityQ')?$('cityQ').value.trim():'';startDrop('')}
 });
 function newPlace(name,lat,lon,cid,s){
   s=s||'e';
@@ -566,10 +590,10 @@ function newPlace(name,lat,lon,cid,s){
 let dropping=false,dropK='';
 function startDrop(k){dropping=true;dropK=k;$('sheet').classList.remove('on');$('bannerText').textContent=k?'Tap the new spot for this pin':'Tap the spot on the globe';$('banner').classList.add('on');if(G)G.controls().autoRotate=false}
 function endDrop(){dropping=false;$('banner').classList.remove('on')}
-$('bannerX').onclick=()=>{endDrop();if(dropK)openSheet(dropK)};
+$('bannerX').onclick=()=>{endDrop();pendingName='';if(dropK)openSheet(dropK)};
 function drop(lat,lon){
   const k=dropK;endDrop();const cid=countryAt(lat,lon);
-  if(k){const v=cur();Object.assign(v,{lat,lon,cid});put(k,v);openSheet(k)}else newPlace('',lat,lon,cid);
+  if(k){const v=cur();Object.assign(v,{lat,lon,cid});put(k,v);openSheet(k)}else{const nm=pendingName;pendingName='';newPlace(nm,lat,lon,cid)}
 }
 
 /* ---------- on-device photos (website build) ---------- */
@@ -634,9 +658,11 @@ async function renderSearch(){
     return '<button class="row" data-go="'+esc(r.k)+'"><span class="fl">'+esc(i.flag)+'</span><span class="nm">'+esc(i.title)+'<small>'+esc(sub)+'</small></span>'+(hm?'<span class="tag h">Home</span>':tagH(st(r.k)))+'</button>'};
   let h=res.slice(0,20).map(row).join('');
   if(SCOPE==='all'&&q.length>=2){
-    const C=await loadCities();if(tok!==stok)return;
-    const cs=[];for(let n=0;n<C.length&&cs.length<8;n++)if(C[n].s.startsWith(q))cs.push(n);
-    if(cs.length)h+='<div class="grp"><span>Cities</span></div>'+cs.map(n=>{const c=C[n],m=META[c.c];return '<button class="row" data-city="'+n+'"><span class="fl">'+esc(m?m[4]:'📍')+'</span><span class="nm">'+esc(c.n)+'<small>'+esc('City'+(m?' · '+m[0]:''))+'</small></span></button>'}).join('');
+    let C=null;try{C=await loadCities()}catch(err){}
+    if(tok!==stok)return;
+    if(C){const r=findCities(C,$('sq').value,'',8);
+      if(r.ids.length)h+='<div class="grp"><span>Cities and towns</span></div>'+(r.approx?'<p class="note" style="padding:0 4px">No exact match. Closest towns:</p>':'')+r.ids.map(n=>cityRow(n,C)).join('')}
+    h+='<button class="row" data-droppin="1"><span class="fl">📍</span><span class="nm">Drop a pin for “'+esc($('sq').value.trim())+'”<small>For landmarks, beaches, trails or anywhere not listed</small></span></button>';
   }
   if(tok!==stok)return;
   $('sres').innerHTML=h||'<p class="empty">No matches. Check the spelling or try another name.</p>';
@@ -658,7 +684,8 @@ $('sq').addEventListener('input',renderSearch);
 $('sq').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('sres').querySelector('button');if(f){e.preventDefault();f.click()}}});
 $('sres').addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g)return goTo(g.dataset.go);
-  const c=e.target.closest('[data-city]');if(c&&CITIES)previewCity(CITIES[+c.dataset.city]);
+  const c=e.target.closest('[data-city]');if(c&&CITIES)return previewCity(CITIES[+c.dataset.city]);
+  if(e.target.closest('[data-droppin]')){pendingName=$('sq').value.trim();$('sq').blur();if(realm!=='world')setRealm('world',true);setTab('globe');startDrop('')}
 });
 
 /* ---------- start ---------- */
