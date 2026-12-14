@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Terra Cognita</title>
+<meta name="claude:search" content="Terra Cognita is a personal travel tracker built around a spinning 3D night-time Earth. Search or tap countries to mark them Explored or Next up, set a home country, drop pins for cities and landmarks, and track the US national parks in their own section. Each place can hold photos, visit dates, a rating out of 10 and a memory note, with a stats page for progress around the world.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Terra Cognita">
+<meta name="description" content="Mark every country, city and US national park you have explored on a spinning night-time globe, with photos, dates, ratings and memories.">
+<meta property="og:title" content="Terra Cognita">
+<meta property="og:description" content="Light up every country, city and national park you've explored.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tawindle8.github.io/terra-cognita/">
+<meta property="og:image" content="https://tawindle8.github.io/terra-cognita/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#03050b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#03050b;--ink:#eef2fb;--dim:#9aa6bf;--line:rgba(160,190,255,.16);--glass:rgba(9,13,24,.84);--gold:#ffc454;--blue:#5aa9ff;--acc:var(--gold);--acc2:#ffdf9a}
+body.parks{--acc:#4be3a0;--acc2:#b6f7d6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stars{position:fixed;inset:0;width:100%;height:100%}
+#globe{position:fixed;inset:0}
+#globe canvas{display:block}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;z-index:5}
+.top>*{pointer-events:auto}
+.paneled .top{background:linear-gradient(to bottom,#03050b 72%,rgba(3,5,11,0));padding-bottom:18px}
+.brand{font:700 26px/1.05 Cinzel,serif;letter-spacing:.04em;margin:0;text-shadow:0 2px 14px #000}
+.count{margin-top:6px;font-size:14px;color:var(--dim);text-shadow:0 1px 8px #000}
+.count b{color:var(--acc);font-size:18px}
+.realm{display:flex;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.realm button{padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--dim);min-height:38px}
+.realm button[aria-pressed=true]{background:var(--acc);color:#071018}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:center;gap:4px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:5px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:6}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--dim);width:62px;height:50px;justify-content:center;border-radius:999px}
+nav button[aria-pressed=true]{color:var(--acc)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .add{width:54px;height:54px;background:var(--acc);color:#071018;margin:0 4px}
+nav .add svg{width:26px;height:26px;stroke-width:2.4}
+.panel{position:fixed;inset:0;background:rgba(3,5,11,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:4;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 92px) 16px calc(env(safe-area-inset-bottom) + 100px);display:none}
+.panel.on{display:block}
+.wrap{max-width:640px;margin:0 auto}
+h2{font:700 30px/1.1 Cinzel,serif;margin:0 0 14px}
+h3{font-size:13px;font-weight:600;color:var(--dim);margin:22px 0 8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--dim);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#071018;border-color:var(--ink)}
+.search{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:16px;margin-bottom:10px}
+.search::placeholder{color:var(--dim)}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);text-align:left;width:100%;min-height:52px}
+.row .fl{font-size:24px;width:30px;text-align:center;flex:none}
+.row .nm{flex:1}
+.row .nm small{display:block;color:var(--dim);font-size:13px}
+.row .rt{font-weight:700;color:var(--ink);font-size:15px}
+.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;flex:none}
+.tag.e{background:var(--gold);color:#1a1200}
+.tag.n{background:var(--blue);color:#001226}
+.grp{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);font-weight:600;padding:18px 4px 6px}
+.empty{color:var(--dim);padding:20px 4px}
+.mark{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);flex:none;display:grid;place-items:center}
+.mark.e{background:var(--gold);border-color:var(--gold)}
+.mark.n{border-color:var(--blue);box-shadow:inset 0 0 0 4px var(--bg),inset 0 0 0 20px var(--blue)}
+.mark svg{width:18px;height:18px;stroke:#1a1200;stroke-width:3;fill:none}
+/* stats */
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big b{font:700 64px/1 Cinzel,serif;color:var(--gold)}
+.big span{color:var(--dim);font-size:18px}
+.bar{height:10px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.bar.g i{background:#4be3a0}
+.cl{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.cl .bar{margin:0}
+.cl span:last-child{text-align:right;color:var(--dim)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:18px}
+.tile{border:1px solid var(--line);border-radius:16px;padding:14px}
+.tile b{display:block;font:700 30px/1.1 Cinzel,serif}
+.tile span{color:var(--dim);font-size:13px}
+.btn{padding:11px 16px;border-radius:12px;border:1px solid var(--line);font-weight:600;font-size:15px;min-height:44px}
+.btn.pri{background:var(--acc);color:#071018;border-color:var(--acc)}
+.btn.del{color:#ff8a8a;border-color:rgba(255,120,120,.35)}
+textarea.search{min-height:90px;resize:vertical}
+.note{color:var(--dim);font-size:13px}
+/* sheet */
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:62dvh;overflow-y:auto;background:var(--glass);border-top:1px solid var(--line);border-radius:24px 24px 0 0;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:8;padding:8px 18px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(105%);transition:transform .28s ease;overscroll-behavior:contain}
+#sheet.on{transform:none}
+@media(min-width:820px){#sheet{left:auto;right:16px;top:16px;bottom:16px;width:400px;max-height:none;border-radius:24px;border:1px solid var(--line);transform:translateX(110%)}}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 10px}
+.sh{display:flex;align-items:center;gap:12px}
+.sh .fl{font-size:38px;line-height:1}
+.sh h2{margin:0;font-size:24px}
+.sh input{font:700 22px/1.2 Cinzel,serif;background:transparent;border:0;border-bottom:1px dashed var(--line);width:100%;padding:2px 0}
+.sh small{color:var(--dim);font-size:14px}
+.x{margin-left:auto;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08);font-size:20px;flex:none}
+.stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.stat2 button{padding:12px;border-radius:14px;border:1.5px solid var(--line);font-weight:700;font-size:15px;min-height:50px}
+.stat2 .e[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a1200}
+.stat2 .n[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#001226}
+.photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px -18px 0;padding:0 18px}
+.photos>*{flex:none;width:132px;height:132px;border-radius:14px;scroll-snap-align:start;object-fit:cover;background:rgba(255,255,255,.05)}
+.addph{border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--dim);font-size:14px;font-weight:600;text-align:center;cursor:pointer}
+.rate{display:flex;align-items:center;gap:12px}
+.rate b{font:700 40px/1 Cinzel,serif;color:var(--acc);min-width:2.3em}
+.rate b small{font:500 14px Inter,sans-serif;color:var(--dim)}
+.rate input{flex:1;accent-color:var(--acc);height:34px}
+.rate .pm{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08);font-size:20px;flex:none}
+.dates{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:14px}
+.chip button{width:26px;height:26px;border-radius:50%;color:var(--dim)}
+.dates input{padding:8px 10px;border-radius:999px;border:1px dashed var(--line);background:transparent;font-size:16px;min-height:40px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+/* pins */
+.pin{pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
+.pin i{display:block;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 14px 4px rgba(255,196,84,.75)}
+.pin.n i{background:var(--blue);box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 14px 4px rgba(90,169,255,.75)}
+.pin.u i{background:#c9d3e6;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 8px 2px rgba(200,215,240,.45)}
+.pin span{display:none;margin-top:4px;font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 1px 4px #000,0 0 8px #000}
+.near .pin span{display:block}
+.near .pin.park span{display:none}
+.near2 .pin.park span{display:block}
+.pin.park i{width:0;height:0;border-radius:0;background:none;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:13px solid #c9d3e6;box-shadow:none;filter:drop-shadow(0 0 5px rgba(200,230,215,.6))}
+.pin.park.e i{border-bottom-color:#4be3a0;filter:drop-shadow(0 0 8px rgba(75,227,160,.95))}
+.pin.park.n i{border-bottom-color:var(--blue);filter:drop-shadow(0 0 8px rgba(90,169,255,.9))}
+/* home */
+.tag.h{background:#eef4ff;color:#0a1020}
+.mark.h{background:#eef4ff;border-color:#eef4ff}
+.mark.h svg{fill:#0a1020;stroke:none;width:17px;height:17px}
+.homeb{width:100%;margin-top:16px;padding:12px;border-radius:14px;border:1.5px solid #eef4ff;background:#eef4ff;color:#0a1020;font-weight:700;font-size:15px;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px}
+.homeb svg,.sethome svg{width:18px;height:18px;fill:currentColor}
+.sethome{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px;font-weight:600;padding:12px 0 0;min-height:44px}
+.pin.home i{width:24px;height:24px;border-radius:50%;background:#eef4ff;display:grid;place-items:center;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 18px 6px rgba(225,238,255,.6)}
+.pin.home svg{width:14px;height:14px;fill:#0a1020}
+select.search{color:var(--ink)}
+option{background:#0b1020;color:#eef2fb}
+/* search */
+.search.big{font-size:18px;padding:14px 16px}
+.pin.preview i{width:16px;height:16px;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.3),0 0 22px 8px rgba(255,255,255,.55)}
+.pin.preview span{display:block}
+/* web */
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+.btn:disabled{opacity:.6}
+#tip{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 84px);margin:0 auto;max-width:420px;background:#eef2fb;color:#071018;border-radius:14px;padding:10px 8px 10px 16px;display:flex;align-items:center;gap:8px;font-size:14px;z-index:7}
+#tip button{width:36px;height:36px;border-radius:50%;font-size:20px;flex:none;color:#071018}
+#toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(env(safe-area-inset-bottom) + 84px);background:#eef2fb;color:#071018;border-radius:14px;padding:10px 12px 10px 16px;font-size:14px;font-weight:600;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:calc(100% - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{color:#0b4fb3;font-weight:700;padding:6px}
+#banner{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 86px);margin:0 auto;max-width:420px;background:var(--acc);color:#071018;border-radius:14px;padding:12px 14px;font-weight:600;display:none;align-items:center;gap:10px;z-index:7}
+#banner.on{display:flex}
+#banner button{margin-left:auto;background:rgba(0,0,0,.15);border-radius:10px;padding:8px 12px;font-weight:700}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);font-size:14px;z-index:3;pointer-events:none}
+#viewer{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+#viewer.on{display:flex}
+#viewer img{flex:1;object-fit:contain;width:100%;min-height:0}
+#viewer div{display:flex;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.sug{display:flex;flex-direction:column;margin-top:4px}
+@media(prefers-reduced-motion:reduce){#sheet,#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="loading">Loading the globe…</div>
+<div id="globe"></div>
+
+<header class="top">
+  <div>
+    <h1 class="brand">Terra Cognita</h1>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="realm" role="group" aria-label="Realm">
+    <button id="rw" aria-pressed="true">World</button>
+    <button id="rp" aria-pressed="false">Parks</button>
+  </div>
+</header>
+
+<div id="banner"><span id="bannerText">Tap the spot on the globe</span><button id="bannerX">Cancel</button></div>
+
+<section class="panel" id="listP"><div class="wrap">
+  <h2 id="listH">Your world</h2>
+  <div class="seg" id="kindSeg"></div>
+  <input class="search" id="q" type="search" placeholder="Search" autocomplete="off">
+  <div class="seg" id="fSeg"></div>
+  <div class="rows" id="rows"></div>
+</div></section>
+
+<section class="panel" id="statsP"><div class="wrap" id="statsW"></div></section>
+
+<section class="panel" id="searchP"><div class="wrap">
+  <input class="search big" id="sq" type="search" placeholder="Search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Search">
+  <div class="rows" id="sres"></div>
+</div></section>
+
+<aside id="sheet" aria-live="polite"></aside>
+<div id="toast"><span id="toastT"></span><button id="toastB">Undo</button></div>
+<div id="viewer"><div><button class="btn" id="vClose">Close</button><button class="btn del" id="vDel">Delete photo</button></div><img id="vImg" alt=""></div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="restFile" accept=".json,application/json" hidden>
+
+<nav>
+  <button id="tGlobe" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Globe</button>
+  <button id="tSearch" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>Search</button>
+  <button class="add" id="tAdd" aria-label="Add a place"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="tList" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>List</button>
+  <button id="tStats" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Stats</button>
+</nav>
+
+<script src="lib/topojson-client.min.js"></script>
+<script src="lib/globe.gl.min.js"></script>
+<script>
+{
+const META={"100":["Bulgaria","BG","EU",1,"🇧🇬",43,25],"104":["Myanmar","MM","AS",1,"🇲🇲",22,98],"108":["Burundi","BI","AF",1,"🇧🇮",-3.5,30],"112":["Belarus","BY","EU",1,"🇧🇾",53,28],"116":["Cambodia","KH","AS",1,"🇰🇭",13,105],"120":["Cameroon","CM","AF",1,"🇨🇲",6,12],"124":["Canada","CA","NA",1,"🇨🇦",60,-95],"132":["Cape Verde","CV","AF",1,"🇨🇻",16,-24],"136":["Cayman Islands","KY","NA",0,"🇰🇾",19.5,-80.5],"140":["Central African Republic","CF","AF",1,"🇨🇫",7,21],"144":["Sri Lanka","LK","AS",1,"🇱🇰",7,81],"148":["Chad","TD","AF",1,"🇹🇩",15,19],"152":["Chile","CL","SA",1,"🇨🇱",-30,-71],"156":["China","CN","AS",1,"🇨🇳",35,105],"158":["Taiwan","TW","AS",0,"🇹🇼",23.5,121],"170":["Colombia","CO","SA",1,"🇨🇴",4,-72],"174":["Comoros","KM","AF",1,"🇰🇲",-12.17,44.25],"178":["Republic of the Congo","CG","AF",1,"🇨🇬",-1,15],"180":["DR Congo","CD","AF",1,"🇨🇩",0,25],"184":["Cook Islands","CK","OC",0,"🇨🇰",-21.23,-159.77],"188":["Costa Rica","CR","NA",1,"🇨🇷",10,-84],"191":["Croatia","HR","EU",1,"🇭🇷",45.17,15.5],"192":["Cuba","CU","NA",1,"🇨🇺",21.5,-80],"196":["Cyprus","CY","EU",1,"🇨🇾",35,33],"203":["Czechia","CZ","EU",1,"🇨🇿",49.75,15.5],"204":["Benin","BJ","AF",1,"🇧🇯",9.5,2.25],"208":["Denmark","DK","EU",1,"🇩🇰",56,10],"212":["Dominica","DM","NA",1,"🇩🇲",15.42,-61.33],"214":["Dominican Republic","DO","NA",1,"🇩🇴",19,-70.67],"218":["Ecuador","EC","SA",1,"🇪🇨",-2,-77.5],"222":["El Salvador","SV","NA",1,"🇸🇻",13.83,-88.92],"226":["Equatorial Guinea","GQ","AF",1,"🇬🇶",2,10],"231":["Ethiopia","ET","AF",1,"🇪🇹",8,38],"232":["Eritrea","ER","AF",1,"🇪🇷",15,39],"233":["Estonia","EE","EU",1,"🇪🇪",59,26],"234":["Faroe Islands","FO","EU",0,"🇫🇴",62,-7],"238":["Falkland Islands","FK","SA",0,"🇫🇰",-51.75,-59],"239":["South Georgia","GS","AN",0,"🇬🇸",-54.5,-37],"242":["Fiji","FJ","OC",1,"🇫🇯",-18,175],"246":["Finland","FI","EU",1,"🇫🇮",64,26],"248":["Åland Islands","AX","EU",0,"🇦🇽",60.12,19.9],"250":["France","FR","EU",1,"🇫🇷",46,2],"258":["French Polynesia","PF","OC",0,"🇵🇫",-15,-140],"260":["French Southern and Antarctic Lands","TF","AN",0,"🇹🇫",-49.25,69.17],"262":["Djibouti","DJ","AF",1,"🇩🇯",11.5,43],"266":["Gabon","GA","AF",1,"🇬🇦",-1,11.75],"268":["Georgia","GE","AS",1,"🇬🇪",42,43.5],"270":["Gambia","GM","AF",1,"🇬🇲",13.47,-16.57],"275":["Palestine","PS","AS",1,"🇵🇸",31.9,35.2],"276":["Germany","DE","EU",1,"🇩🇪",51,9],"288":["Ghana","GH","AF",1,"🇬🇭",8,-2],"296":["Kiribati","KI","OC",1,"🇰🇮",1.42,173],"300":["Greece","GR","EU",1,"🇬🇷",39,22],"304":["Greenland","GL","NA",0,"🇬🇱",72,-40],"308":["Grenada","GD","NA",1,"🇬🇩",12.12,-61.67],"316":["Guam","GU","OC",0,"🇬🇺",13.47,144.78],"320":["Guatemala","GT","NA",1,"🇬🇹",15.5,-90.25],"324":["Guinea","GN","AF",1,"🇬🇳",11,-10],"328":["Guyana","GY","SA",1,"🇬🇾",5,-59],"332":["Haiti","HT","NA",1,"🇭🇹",19,-72.42],"334":["Heard Island and McDonald Islands","HM","AN",0,"🇭🇲",-53.1,72.52],"336":["Vatican City","VA","EU",1,"🇻🇦",41.9,12.45],"340":["Honduras","HN","NA",1,"🇭🇳",15,-86.5],"344":["Hong Kong","HK","AS",0,"🇭🇰",22.27,114.19],"348":["Hungary","HU","EU",1,"🇭🇺",47,20],"352":["Iceland","IS","EU",1,"🇮🇸",65,-18],"356":["India","IN","AS",1,"🇮🇳",20,77],"360":["Indonesia","ID","AS",1,"🇮🇩",-5,120],"364":["Iran","IR","AS",1,"🇮🇷",32,53],"368":["Iraq","IQ","AS",1,"🇮🇶",33,44],"372":["Ireland","IE","EU",1,"🇮🇪",53,-8],"376":["Israel","IL","AS",1,"🇮🇱",31.47,35.13],"380":["Italy","IT","EU",1,"🇮🇹",42.83,12.83],"384":["Ivory Coast","CI","AF",1,"🇨🇮",8,-5],"388":["Jamaica","JM","NA",1,"🇯🇲",18.25,-77.5],"392":["Japan","JP","AS",1,"🇯🇵",36,138],"398":["Kazakhstan","KZ","AS",1,"🇰🇿",48,68],"400":["Jordan","JO","AS",1,"🇯🇴",31,36],"404":["Kenya","KE","AF",1,"🇰🇪",1,38],"408":["North Korea","KP","AS",1,"🇰🇵",40,127],"410":["South Korea","KR","AS",1,"🇰🇷",37,127.5],"414":["Kuwait","KW","AS",1,"🇰🇼",29.5,45.75],"417":["Kyrgyzstan","KG","AS",1,"🇰🇬",41,75],"418":["Laos","LA","AS",1,"🇱🇦",18,105],"422":["Lebanon","LB","AS",1,"🇱🇧",33.83,35.83],"426":["Lesotho","LS","AF",1,"🇱🇸",-29.5,28.5],"428":["Latvia","LV","EU",1,"🇱🇻",57,25],"430":["Liberia","LR","AF",1,"🇱🇷",6.5,-9.5],"434":["Libya","LY","AF",1,"🇱🇾",25,17],"438":["Liechtenstein","LI","EU",1,"🇱🇮",47.27,9.53],"440":["Lithuania","LT","EU",1,"🇱🇹",56,24],"442":["Luxembourg","LU","EU",1,"🇱🇺",49.75,6.17],"446":["Macau","MO","AS",0,"🇲🇴",22.17,113.55],"450":["Madagascar","MG","AF",1,"🇲🇬",-20,47],"454":["Malawi","MW","AF",1,"🇲🇼",-13.5,34],"458":["Malaysia","MY","AS",1,"🇲🇾",2.5,112.5],"462":["Maldives","MV","AS",1,"🇲🇻",3.25,73],"466":["Mali","ML","AF",1,"🇲🇱",17,-4],"470":["Malta","MT","EU",1,"🇲🇹",35.83,14.58],"478":["Mauritania","MR","AF",1,"🇲🇷",20,-12],"480":["Mauritius","MU","AF",1,"🇲🇺",-20.28,57.55],"484":["Mexico","MX","NA",1,"🇲🇽",23,-102],"492":["Monaco","MC","EU",1,"🇲🇨",43.73,7.4],"496":["Mongolia","MN","AS",1,"🇲🇳",46,105],"498":["Moldova","MD","EU",1,"🇲🇩",47,29],"499":["Montenegro","ME","EU",1,"🇲🇪",42.5,19.3],"500":["Montserrat","MS","NA",0,"🇲🇸",16.75,-62.2],"504":["Morocco","MA","AF",1,"🇲🇦",32,-5],"508":["Mozambique","MZ","AF",1,"🇲🇿",-18.25,35],"512":["Oman","OM","AS",1,"🇴🇲",21,57],"516":["Namibia","NA","AF",1,"🇳🇦",-22,17],"520":["Nauru","NR","OC",1,"🇳🇷",-0.53,166.92],"524":["Nepal","NP","AS",1,"🇳🇵",28,84],"528":["Netherlands","NL","EU",1,"🇳🇱",52.5,5.75],"531":["Curaçao","CW","NA",0,"🇨🇼",12.12,-68.93],"533":["Aruba","AW","NA",0,"🇦🇼",12.5,-69.97],"534":["Sint Maarten","SX","NA",0,"🇸🇽",18.03,-63.05],"540":["New Caledonia","NC","OC",0,"🇳🇨",-21.5,165.5],"548":["Vanuatu","VU","OC",1,"🇻🇺",-16,167],"554":["New Zealand","NZ","OC",1,"🇳🇿",-41,174],"558":["Nicaragua","NI","NA",1,"🇳🇮",13,-85],"562":["Niger","NE","AF",1,"🇳🇪",16,8],"566":["Nigeria","NG","AF",1,"🇳🇬",10,8],"570":["Niue","NU","OC",0,"🇳🇺",-19.03,-169.87],"574":["Norfolk Island","NF","OC",0,"🇳🇫",-29.03,167.95],"578":["Norway","NO","EU",1,"🇳🇴",62,10],"580":["Northern Mariana Islands","MP","OC",0,"🇲🇵",15.2,145.75],"583":["Micronesia","FM","OC",1,"🇫🇲",6.92,158.25],"584":["Marshall Islands","MH","OC",1,"🇲🇭",9,168],"585":["Palau","PW","OC",1,"🇵🇼",7.5,134.5],"586":["Pakistan","PK","AS",1,"🇵🇰",30,70],"591":["Panama","PA","NA",1,"🇵🇦",9,-80],"598":["Papua New Guinea","PG","OC",1,"🇵🇬",-6,147],"600":["Paraguay","PY","SA",1,"🇵🇾",-23,-58],"604":["Peru","PE","SA",1,"🇵🇪",-10,-76],"608":["Philippines","PH","AS",1,"🇵🇭",13,122],"612":["Pitcairn Islands","PN","OC",0,"🇵🇳",-25.07,-130.1],"616":["Poland","PL","EU",1,"🇵🇱",52,20],"620":["Portugal","PT","EU",1,"🇵🇹",39.5,-8],"624":["Guinea-Bissau","GW","AF",1,"🇬🇼",12,-15],"626":["Timor-Leste","TL","AS",1,"🇹🇱",-8.83,125.92],"630":["Puerto Rico","PR","NA",0,"🇵🇷",18.25,-66.5],"634":["Qatar","QA","AS",1,"🇶🇦",25.5,51.25],"642":["Romania","RO","EU",1,"🇷🇴",46,25],"643":["Russia","RU","EU",1,"🇷🇺",60,100],"646":["Rwanda","RW","AF",1,"🇷🇼",-2,30],"652":["Saint Barthélemy","BL","NA",0,"🇧🇱",18.5,-63.42],"654":["Saint Helena, Ascension and Tristan da Cunha","SH","AF",0,"🇸🇭",-15.95,-5.72],"659":["Saint Kitts and Nevis","KN","NA",1,"🇰🇳",17.33,-62.75],"660":["Anguilla","AI","NA",0,"🇦🇮",18.25,-63.17],"662":["Saint Lucia","LC","NA",1,"🇱🇨",13.88,-60.97],"663":["Saint Martin","MF","NA",0,"🇲🇫",18.08,-63.95],"666":["Saint Pierre and Miquelon","PM","NA",0,"🇵🇲",46.83,-56.33],"670":["Saint Vincent and the Grenadines","VC","NA",1,"🇻🇨",13.25,-61.2],"674":["San Marino","SM","EU",1,"🇸🇲",43.77,12.42],"678":["São Tomé and Príncipe","ST","AF",1,"🇸🇹",1,7],"682":["Saudi Arabia","SA","AS",1,"🇸🇦",25,45],"686":["Senegal","SN","AF",1,"🇸🇳",14,-14],"688":["Serbia","RS","EU",1,"🇷🇸",44,21],"690":["Seychelles","SC","AF",1,"🇸🇨",-4.58,55.67],"694":["Sierra Leone","SL","AF",1,"🇸🇱",8.5,-11.5],"702":["Singapore","SG","AS",1,"🇸🇬",1.37,103.8],"703":["Slovakia","SK","EU",1,"🇸🇰",48.67,19.5],"704":["Vietnam","VN","AS",1,"🇻🇳",16.17,107.83],"705":["Slovenia","SI","EU",1,"🇸🇮",46.12,14.82],"706":["Somalia","SO","AF",1,"🇸🇴",10,49],"710":["South Africa","ZA","AF",1,"🇿🇦",-29,24],"716":["Zimbabwe","ZW","AF",1,"🇿🇼",-20,30],"724":["Spain","ES","EU",1,"🇪🇸",40,-4],"728":["South Sudan","SS","AF",1,"🇸🇸",7,30],"729":["Sudan","SD","AF",1,"🇸🇩",15,30],"732":["Western Sahara","EH","AF",0,"🇪🇭",24.5,-13],"740":["Suriname","SR","SA",1,"🇸🇷",4,-56],"748":["Eswatini","SZ","AF",1,"🇸🇿",-26.5,31.5],"752":["Sweden","SE","EU",1,"🇸🇪",62,15],"756":["Switzerland","CH","EU",1,"🇨🇭",47,8],"760":["Syria","SY","AS",1,"🇸🇾",35,38],"762":["Tajikistan","TJ","AS",1,"🇹🇯",39,71],"764":["Thailand","TH","AS",1,"🇹🇭",15,100],"768":["Togo","TG","AF",1,"🇹🇬",8,1.17],"776":["Tonga","TO","OC",1,"🇹🇴",-20,-175],"780":["Trinidad and Tobago","TT","NA",1,"🇹🇹",11,-61],"784":["United Arab Emirates","AE","AS",1,"🇦🇪",24,54],"788":["Tunisia","TN","AF",1,"🇹🇳",34,9],"792":["Türkiye","TR","AS",1,"🇹🇷",39,35],"795":["Turkmenistan","TM","AS",1,"🇹🇲",40,60],"796":["Turks and Caicos Islands","TC","NA",0,"🇹🇨",21.75,-71.58],"798":["Tuvalu","TV","OC",1,"🇹🇻",-8,178],"800":["Uganda","UG","AF",1,"🇺🇬",1,32],"804":["Ukraine","UA","EU",1,"🇺🇦",49,32],"807":["North Macedonia","MK","EU",1,"🇲🇰",41.83,22],"818":["Egypt","EG","AF",1,"🇪🇬",27,30],"826":["United Kingdom","GB","EU",1,"🇬🇧",54,-2],"831":["Guernsey","GG","EU",0,"🇬🇬",49.47,-2.58],"832":["Jersey","JE","EU",0,"🇯🇪",49.25,-2.17],"833":["Isle of Man","IM","EU",0,"🇮🇲",54.25,-4.5],"834":["Tanzania","TZ","AF",1,"🇹🇿",-6,35],"840":["United States","US","NA",1,"🇺🇸",38,-97],"850":["United States Virgin Islands","VI","NA",0,"🇻🇮",18.35,-64.93],"854":["Burkina Faso","BF","AF",1,"🇧🇫",13,-2],"858":["Uruguay","UY","SA",1,"🇺🇾",-33,-56],"860":["Uzbekistan","UZ","AS",1,"🇺🇿",41,64],"862":["Venezuela","VE","SA",1,"🇻🇪",8,-66],"876":["Wallis and Futuna","WF","OC",0,"🇼🇫",-13.3,-176.2],"882":["Samoa","WS","OC",1,"🇼🇸",-13.58,-172.33],"887":["Yemen","YE","AS",1,"🇾🇪",15,48],"894":["Zambia","ZM","AF",1,"🇿🇲",-15,30],"004":["Afghanistan","AF","AS",1,"🇦🇫",33,65],"024":["Angola","AO","AF",1,"🇦🇴",-12.5,18.5],"008":["Albania","AL","EU",1,"🇦🇱",41,20],"020":["Andorra","AD","EU",1,"🇦🇩",42.5,1.5],"032":["Argentina","AR","SA",1,"🇦🇷",-34,-64],"051":["Armenia","AM","AS",1,"🇦🇲",40,45],"016":["American Samoa","AS","OC",0,"🇦🇸",-14.33,-170],"010":["Antarctica","AQ","AN",0,"🇦🇶",-90,0],"028":["Antigua and Barbuda","AG","NA",1,"🇦🇬",17.05,-61.8],"036":["Australia","AU","OC",1,"🇦🇺",-27,133],"040":["Austria","AT","EU",1,"🇦🇹",47.33,13.33],"031":["Azerbaijan","AZ","AS",1,"🇦🇿",40.5,47.5],"056":["Belgium","BE","EU",1,"🇧🇪",50.83,4],"050":["Bangladesh","BD","AS",1,"🇧🇩",24,90],"048":["Bahrain","BH","AS",1,"🇧🇭",26,50.55],"044":["Bahamas","BS","NA",1,"🇧🇸",24.25,-76],"070":["Bosnia and Herzegovina","BA","EU",1,"🇧🇦",44,18],"084":["Belize","BZ","NA",1,"🇧🇿",17.25,-88.75],"060":["Bermuda","BM","NA",0,"🇧🇲",32.33,-64.75],"068":["Bolivia","BO","SA",1,"🇧🇴",-17,-65],"076":["Brazil","BR","SA",1,"🇧🇷",-10,-55],"052":["Barbados","BB","NA",1,"🇧🇧",13.17,-59.53],"096":["Brunei","BN","AS",1,"🇧🇳",4.5,114.67],"064":["Bhutan","BT","AS",1,"🇧🇹",27.5,90.5],"072":["Botswana","BW","AF",1,"🇧🇼",-22,24],"012":["Algeria","DZ","AF",1,"🇩🇿",28,3],"086":["British Indian Ocean Territory","IO","AF",0,"🇮🇴",-6,71.5],"XKX":["Kosovo","XK","EU",0,"🇽🇰",42.67,21.17],"090":["Solomon Islands","SB","OC",1,"🇸🇧",-8,159],"092":["British Virgin Islands","VG","NA",0,"🇻🇬",18.43,-64.62],"SOL":["Somaliland","","AF",0,"",0,0],"CYN":["Northern Cyprus","","EU",0,"",0,0],"IOT2":["Indian Ocean Territories","","OC",0,"",0,0],"SIA":["Siachen Glacier","","AS",0,"",0,0]};
+const ALIAS={"100":"Republic of Bulgaria|Република България","104":"Republic of the Union of Myanmar|Burma|Pyidaunzu Thanmăda Myăma Nainngandaw","108":"Republic of Burundi|Republika y'Uburundi|République du Burundi","112":"Republic of Belarus|Bielaruś|Белоруссия|Республика Белоруссия","116":"Kingdom of Cambodia","120":"Republic of Cameroon|République du Cameroun","124":"","132":"Republic of Cabo Verde|República de Cabo Verde","136":"","140":"République centrafricaine","144":"Democratic Socialist Republic of Sri Lanka|ilaṅkai","148":"Republic of Chad|Tchad|République du Tchad","152":"Republic of Chile|República de Chile","156":"People's Republic of China|Zhōngguó|Zhongguo|Zhonghua|中华人民共和国|Zhōnghuá Rénmín Gònghéguó","158":"Republic of China|Táiwān|中華民國|Zhōnghuá Mínguó|Chinese Taipei","170":"Republic of Colombia|República de Colombia","174":"Union of the Comoros|Union des Comores|Udzima wa Komori|al-Ittiḥād al-Qumurī","178":"Congo|Congo-Brazzaville","180":"Democratic Republic of the Congo|Congo-Kinshasa|Congo, the Democratic Republic of the|Democratic Republic of Congo|DRC|Congo","184":"Kūki 'Āirani","188":"Republic of Costa Rica|República de Costa Rica","191":"Republic of Croatia|Hrvatska|Republika Hrvatska","192":"Republic of Cuba|República de Cuba","196":"Republic of Cyprus|Kýpros|Kıbrıs|Κυπριακή Δημοκρατία|Kıbrıs Cumhuriyeti","203":"Czech Republic|Česká republika|Česko","204":"Republic of Benin|République du Bénin","208":"Kingdom of Denmark|Danmark|Kongeriget Danmark","212":"Commonwealth of Dominica|Dominique|Wai‘tu kubuli","214":"","218":"Republic of Ecuador|República del Ecuador","222":"Republic of El Salvador|República de El Salvador","226":"Republic of Equatorial Guinea|República de Guinea Ecuatorial|République de Guinée équatoriale|República da Guiné Equatorial","231":"Federal Democratic Republic of Ethiopia|ʾĪtyōṗṗyā|የኢትዮጵያ ፌዴራላዊ ዲሞክራሲያዊ ሪፐብሊክ","232":"State of Eritrea|ሃገረ ኤርትራ|Dawlat Iritriyá|ʾErtrā|Iritriyā","233":"Republic of Estonia|Eesti|Eesti Vabariik","234":"Føroyar|Færøerne|Faeroe Islands","238":"Islas Malvinas","239":"South Georgia and the South Sandwich Islands","242":"Republic of Fiji|Viti|Matanitu ko Viti|Fijī Gaṇarājya","246":"Republic of Finland|Suomi|Suomen tasavalta|Republiken Finland","248":"Aaland|Aland|Ahvenanmaa","250":"French Republic|République française","258":"Polynésie française|Pōrīnetia Farāni","260":"Territory of the French Southern and Antarctic Lands|French Southern Territories","262":"Republic of Djibouti|Jabuuti|Gabuuti|République de Djibouti|Gabuutih Ummuuno|Jamhuuriyadda Jabuuti","266":"Gabonese Republic|République Gabonaise","268":"Sakartvelo","270":"Republic of the Gambia","275":"State of Palestine|Palestine, State of|Dawlat Filasṭin","276":"Federal Republic of Germany|Bundesrepublik Deutschland","288":"Republic of Ghana","296":"Independent and Sovereign Republic of Kiribati|Republic of Kiribati|Ribaberiki Kiribati","300":"Hellenic Republic|Elláda|Ελληνική Δημοκρατία","304":"Grønland","308":"","316":"Guåhån","320":"Republic of Guatemala","324":"Republic of Guinea|République de Guinée","328":"Co-operative Republic of Guyana","332":"Republic of Haiti|République d'Haïti|Repiblik Ayiti","334":"","336":"Vatican City State|Holy See|Vatican|Stato della Città del Vaticano","340":"Republic of Honduras|República de Honduras","344":"Hong Kong Special Administrative Region of the People's Republic of China","348":"","352":"Island|Republic of Iceland|Lýðveldið Ísland","356":"Republic of India|Bhārat|Bharat Ganrajya|இந்தியா","360":"Republic of Indonesia|Republik Indonesia","364":"Islamic Republic of Iran|Iran, Islamic Republic of|Jomhuri-ye Eslāmi-ye Irān","368":"Republic of Iraq|Jumhūriyyat al-‘Irāq","372":"Republic of Ireland|Éire|Poblacht na hÉireann","376":"State of Israel|Medīnat Yisrā'el","380":"Italian Republic|Repubblica italiana","384":"Republic of Côte d'Ivoire|Côte d'Ivoire|Cote d'Ivoire|République de Côte d'Ivoire","388":"","392":"Nippon|Nihon","398":"Republic of Kazakhstan|Qazaqstan|Казахстан|Қазақстан Республикасы|Qazaqstan Respublïkası|Республика Казахстан|Respublika Kazakhstan","400":"Hashemite Kingdom of Jordan|al-Mamlakah al-Urdunīyah al-Hāshimīyah","404":"Republic of Kenya|Jamhuri ya Kenya","408":"Democratic People's Republic of Korea|DPRK|조선민주주의인민공화국|Chosŏn Minjujuŭi Inmin Konghwaguk|Korea, Democratic People's Republic of","410":"Republic of Korea|Korea, Republic of|Korea","414":"State of Kuwait|Dawlat al-Kuwait","417":"Kyrgyz Republic|Киргизия|Кыргыз Республикасы|Kyrgyz Respublikasy","418":"Lao People's Democratic Republic|Sathalanalat Paxathipatai Paxaxon Lao","422":"Lebanese Republic|Al-Jumhūrīyah Al-Libnānīyah","426":"Kingdom of Lesotho|Muso oa Lesotho","428":"Republic of Latvia|Latvijas Republika","430":"Republic of Liberia","434":"State of Libya|Dawlat Libya","438":"Principality of Liechtenstein|Fürstentum Liechtenstein","440":"Republic of Lithuania|Lietuvos Respublika","442":"Grand Duchy of Luxembourg|Grand-Duché de Luxembourg|Großherzogtum Luxemburg|Groussherzogtum Lëtzebuerg","446":"Macao Special Administrative Region of the People's Republic of China|Macao|中華人民共和國澳門特別行政區|Região Administrativa Especial de Macau da República Popular da China","450":"Republic of Madagascar|Repoblikan'i Madagasikara|République de Madagascar","454":"Republic of Malawi","458":"","462":"Republic of the Maldives|Maldive Islands|Dhivehi Raajjeyge Jumhooriyya","466":"Republic of Mali|République du Mali","470":"Republic of Malta|Repubblika ta' Malta","478":"Islamic Republic of Mauritania|al-Jumhūriyyah al-ʾIslāmiyyah al-Mūrītāniyyah","480":"Republic of Mauritius|République de Maurice","484":"United Mexican States|Mexicanos|Estados Unidos Mexicanos","492":"Principality of Monaco|Principauté de Monaco","496":"","498":"Republic of Moldova|Moldova, Republic of|Republica Moldova","499":"Crna Gora","500":"","504":"Kingdom of Morocco|Al-Mamlakah al-Maġribiyah","508":"Republic of Mozambique|República de Moçambique","512":"Sultanate of Oman|Salṭanat ʻUmān","516":"Republic of Namibia|Namibië","520":"Republic of Nauru|Naoero|Pleasant Island|Ripublik Naoero","524":"Federal Democratic Republic of Nepal|Loktāntrik Ganatantra Nepāl","528":"Kingdom of the Netherlands|Holland|Nederland|The Netherlands","531":"Country of Curaçao|Curacao|Kòrsou|Land Curaçao|Pais Kòrsou","533":"","534":"","540":"","548":"Republic of Vanuatu|Ripablik blong Vanuatu|République de Vanuatu","554":"Aotearoa","558":"Republic of Nicaragua|República de Nicaragua","562":"Republic of Niger|Nijar","566":"Federal Republic of Nigeria|Nijeriya|Naíjíríà","570":"","574":"Territory of Norfolk Island|Teratri of Norf'k Ailen","578":"Kingdom of Norway|Norge|Noreg|Kongeriket Norge|Kongeriket Noreg","580":"Commonwealth of the Northern Mariana Islands|Sankattan Siha Na Islas Mariånas","583":"Federated States of Micronesia|Micronesia, Federated States of","584":"Republic of the Marshall Islands|Aolepān Aorōkin M̧ajeļ","585":"Republic of Palau|Beluu er a Belau","586":"Islamic Republic of Pakistan|Pākistān|Islāmī Jumhūriya'eh Pākistān","591":"Republic of Panama|República de Panamá","598":"Independent State of Papua New Guinea|Independen Stet bilong Papua Niugini","600":"Republic of Paraguay|República del Paraguay|Tetã Paraguái","604":"Republic of Peru|República del Perú","608":"Republic of the Philippines|Repúblika ng Pilipinas","612":"Pitcairn Group of Islands|Pitcairn|Pitcairn Henderson Ducie and Oeno Islands","616":"Republic of Poland|Rzeczpospolita Polska","620":"Portuguese Republic|Portuguesa|República Portuguesa","624":"Republic of Guinea-Bissau|República da Guiné-Bissau","626":"Democratic Republic of Timor-Leste|East Timor|Timor|República Democrática de Timor-Leste|Repúblika Demokrátika Timór-Leste|Timór Lorosa'e|Timor Lorosae","630":"Commonwealth of Puerto Rico|Estado Libre Asociado de Puerto Rico","634":"State of Qatar|Dawlat Qaṭar","642":"Rumania|Roumania|România","643":"Russian Federation|Российская Федерация","646":"Republic of Rwanda|Repubulika y'u Rwanda|République du Rwanda","652":"Collectivity of Saint Barthélemy|St. Barthelemy|Collectivité de Saint-Barthélemy","654":"Saint Helena|St. Helena, Ascension and Tristan da Cunha","659":"Federation of Saint Christopher and Nevis","660":"","662":"","663":"Collectivity of Saint Martin|Collectivité de Saint-Martin","666":"Collectivité territoriale de Saint-Pierre-et-Miquelon","670":"","674":"Most Serene Republic of San Marino|Republic of San Marino|Repubblica di San Marino","678":"Democratic Republic of São Tomé and Príncipe|Sao Tome and Principe|República Democrática de São Tomé e Príncipe","682":"Kingdom of Saudi Arabia|Saudi|Al-Mamlakah al-‘Arabiyyah as-Su‘ūdiyyah","686":"Republic of Senegal|République du Sénégal","688":"Republic of Serbia|Srbija|Republika Srbija|Србија|Република Србија","690":"Republic of Seychelles|Repiblik Sesel|République des Seychelles","694":"Republic of Sierra Leone","702":"Republic of Singapore|Singapura|Republik Singapura|新加坡共和国","703":"Slovak Republic|Slovenská republika","704":"Socialist Republic of Vietnam|Cộng hòa Xã hội chủ nghĩa Việt Nam|Viet Nam","705":"Republic of Slovenia|Republika Slovenija","706":"Federal Republic of Somalia|aṣ-Ṣūmāl|Jamhuuriyadda Federaalka Soomaaliya|Jumhūriyyat aṣ-Ṣūmāl al-Fiderāliyya","710":"Republic of South Africa|Suid-Afrika","716":"Republic of Zimbabwe","724":"Kingdom of Spain|Reino de España","728":"Republic of South Sudan","729":"Republic of the Sudan|Jumhūrīyat as-Sūdān","732":"Sahrawi Arab Democratic Republic|Taneẓroft Tutrimt","740":"Republic of Suriname|Sarnam|Sranangron|Republiek Suriname","748":"Kingdom of Eswatini|Swaziland|weSwatini|Swatini|Ngwane|Umbuso weSwatini","752":"Kingdom of Sweden|Konungariket Sverige","756":"Swiss Confederation|Schweiz|Suisse|Svizzera|Svizra","760":"Syrian Arab Republic|Al-Jumhūrīyah Al-ʻArabīyah As-Sūrīyah","762":"Republic of Tajikistan|Toçikiston|Ҷумҳурии Тоҷикистон|Çumhuriyi Toçikiston","764":"Kingdom of Thailand|Prathet|Thai|ราชอาณาจักรไทย|Ratcha Anachak Thai","768":"Togolese Republic|Togolese|République Togolaise","776":"Kingdom of Tonga","780":"Republic of Trinidad and Tobago","784":"Emirates|UAE|Dubai","788":"Tunisian Republic|Republic of Tunisia|al-Jumhūriyyah at-Tūnisiyyah","792":"Republic of Türkiye|Turkiye|Republic of Turkey|Türkiye Cumhuriyeti|Turkey","795":"","796":"","798":"","800":"Republic of Uganda|Jamhuri ya Uganda","804":"Ukrayina","807":"Republic of North Macedonia|The former Yugoslav Republic of Macedonia|Macedonia, The Former Yugoslav Republic of|Република Северна Македонија|Macedonia","818":"Arab Republic of Egypt","826":"United Kingdom of Great Britain and Northern Ireland|Great Britain|UK|England|Scotland|Wales|Northern Ireland|Britain","831":"Bailiwick of Guernsey|Bailliage de Guernesey","832":"Bailiwick of Jersey|Bailliage de Jersey|Bailliage dé Jèrri","833":"Ellan Vannin|Mann|Mannin","834":"United Republic of Tanzania|Tanzania, United Republic of|Jamhuri ya Muungano wa Tanzania","840":"United States of America|USA|America|US","850":"Virgin Islands of the United States|Virgin Islands, U.S.","854":"","858":"Oriental Republic of Uruguay|República Oriental del Uruguay","860":"Republic of Uzbekistan|O‘zbekiston Respublikasi|Ўзбекистон Республикаси","862":"Bolivarian Republic of Venezuela|Venezuela, Bolivarian Republic of|República Bolivariana de Venezuela","876":"Territory of the Wallis and Futuna Islands|Territoire des îles Wallis et Futuna","882":"Independent State of Samoa|Malo Saʻoloto Tutoʻatasi o Sāmoa","887":"Republic of Yemen|Yemeni Republic|al-Jumhūriyyah al-Yamaniyyah","894":"Republic of Zambia","004":"Islamic Republic of Afghanistan|Afġānistān","024":"Republic of Angola|República de Angola|ʁɛpublika de an'ɡɔla","008":"Republic of Albania|Shqipëri|Shqipëria|Shqipnia","020":"Principality of Andorra|Principat d'Andorra","032":"Argentine Republic|República Argentina","051":"Republic of Armenia|Hayastan|Հայաստանի Հանրապետություն","016":"Amerika Sāmoa|Amelika Sāmoa|Sāmoa Amelika","010":"","028":"","036":"Commonwealth of Australia","040":"Republic of Austria|Osterreich|Oesterreich","031":"Republic of Azerbaijan|Azərbaycan Respublikası","056":"Kingdom of Belgium|België|Belgie|Belgien|Belgique|Koninkrijk België|Royaume de Belgique|Königreich Belgien","050":"People's Republic of Bangladesh|Gônôprôjatôntri Bangladesh","048":"Kingdom of Bahrain|Mamlakat al-Baḥrayn","044":"Commonwealth of the Bahamas","070":"Bosnia-Herzegovina|Босна и Херцеговина","084":"","060":"The Islands of Bermuda|The Bermudas|Somers Isles","068":"Plurinational State of Bolivia|Buliwya|Wuliwya|Bolivia, Plurinational State of|Estado Plurinacional de Bolivia|Buliwya Mamallaqta|Wuliwya Suyu|Tetã Volívia","076":"Federative Republic of Brazil|Brasil|República Federativa do Brasil","052":"","096":"Nation of Brunei, Abode of Peace|Brunei Darussalam|Nation of Brunei|the Abode of Peace","064":"Kingdom of Bhutan","072":"Republic of Botswana|Lefatshe la Botswana","012":"People's Democratic Republic of Algeria|Dzayer|Algérie","086":"","XKX":"Republic of Kosovo|Република Косово","090":"","092":"Virgin Islands|Virgin Islands, British"};
+const WEB=true; // true in the standalone website build: data and photos stay on the device
+const SCOPE='all'; // what search finds: 'c' countries, 'cpn' + places & parks, 'all' + cities
+const PARKS=[["Acadia","Maine",44.35,-68.21],["American Samoa","American Samoa",-14.25,-170.68],["Arches","Utah",38.68,-109.57],["Badlands","South Dakota",43.75,-102.5],["Big Bend","Texas",29.25,-103.25],["Biscayne","Florida",25.65,-80.08],["Black Canyon of the Gunnison","Colorado",38.57,-107.72],["Bryce Canyon","Utah",37.57,-112.18],["Canyonlands","Utah",38.2,-109.93],["Capitol Reef","Utah",38.2,-111.17],["Carlsbad Caverns","New Mexico",32.17,-104.44],["Channel Islands","California",34.01,-119.42],["Chiricahua","Arizona",32.01,-109.35],["Congaree","South Carolina",33.78,-80.78],["Crater Lake","Oregon",42.94,-122.1],["Cuyahoga Valley","Ohio",41.24,-81.55],["Death Valley","California, Nevada",36.24,-116.82],["Denali","Alaska",63.33,-150.5],["Dry Tortugas","Florida",24.63,-82.87],["Everglades","Florida",25.32,-80.93],["Gates of the Arctic","Alaska",67.78,-153.3],["Gateway Arch","Missouri",38.62,-90.18],["Glacier","Montana",48.8,-114],["Glacier Bay","Alaska",58.5,-137],["Grand Canyon","Arizona",36.06,-112.14],["Grand Teton","Wyoming",43.73,-110.8],["Great Basin","Nevada",38.98,-114.3],["Great Sand Dunes","Colorado",37.73,-105.51],["Great Smoky Mountains","Tennessee, North Carolina",35.68,-83.53],["Guadalupe Mountains","Texas",31.92,-104.87],["Haleakalā","Hawaii",20.72,-156.17],["Hawaiʻi Volcanoes","Hawaii",19.38,-155.2],["Hot Springs","Arkansas",34.51,-93.05],["Indiana Dunes","Indiana",41.65,-87.05],["Isle Royale","Michigan",48.1,-88.55],["Joshua Tree","California",33.79,-115.9],["Katmai","Alaska",58.5,-155],["Kenai Fjords","Alaska",59.92,-149.65],["Kings Canyon","California",36.8,-118.55],["Kobuk Valley","Alaska",67.55,-159.28],["Lake Clark","Alaska",60.97,-153.42],["Lassen Volcanic","California",40.49,-121.51],["Mammoth Cave","Kentucky",37.18,-86.1],["Mesa Verde","Colorado",37.18,-108.49],["Mount Rainier","Washington",46.85,-121.75],["New River Gorge","West Virginia",38.07,-81.08],["North Cascades","Washington",48.7,-121.2],["Olympic","Washington",47.97,-123.5],["Petrified Forest","Arizona",35.07,-109.78],["Pinnacles","California",36.48,-121.16],["Redwood","California",41.3,-124],["Rocky Mountain","Colorado",40.4,-105.58],["Saguaro","Arizona",32.25,-110.5],["Sequoia","California",36.43,-118.68],["Shenandoah","Virginia",38.53,-78.35],["Theodore Roosevelt","North Dakota",46.97,-103.45],["Virgin Islands","US Virgin Islands",18.33,-64.73],["Voyageurs","Minnesota",48.5,-92.88],["White Sands","New Mexico",32.78,-106.17],["Wind Cave","South Dakota",43.57,-103.48],["Wrangell–St. Elias","Alaska",61,-142],["Yellowstone","Wyoming, Montana, Idaho",44.6,-110.5],["Yosemite","California",37.83,-119.5],["Zion","Utah",37.3,-113.05]].map((p,i)=>({id:p[0].normalize('NFD').replace(/[^A-Za-z]/g,'').toLowerCase(),name:p[0],state:p[1],lat:p[2],lon:p[3]}));
+const CONT={AF:'Africa',AS:'Asia',EU:'Europe',NA:'North America',SA:'South America',OC:'Oceania',AN:'Antarctica'};
+const TOTAL=Object.values(META).filter(m=>m[3]).length;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const fmtDate=d=>{const [y,m,day]=d.split('-').map(Number);return new Date(y,m-1,day).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+const todayStr=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+
+/* ---------- stars ---------- */
+const sc=$('stars');
+function stars(){const w=sc.width=innerWidth*devicePixelRatio,h=sc.height=innerHeight*devicePixelRatio,x=sc.getContext('2d');x.fillStyle='#03050b';x.fillRect(0,0,w,h);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<w*h/2600;i++){const a=r()*0.8+0.1;x.fillStyle='rgba(220,230,255,'+a*a+')';x.fillRect(r()*w,r()*h,r()<.05?2*devicePixelRatio:devicePixelRatio,r()<.05?2*devicePixelRatio:devicePixelRatio)}}
+stars();
+
+/* ---------- data ---------- */
+// keys: c_<countryId>, n_<parkId>, p_<placeId>. Entry: {s:'e'|'n', r:number, d:[dates], m:note, ph:[assetIds], name,lat,lon,cid,t}
+const E=new Map();
+const LS='terracognita.v1';
+try{(JSON.parse(localStorage.getItem(LS)||'[]')).forEach(([k,v])=>E.set(k,v))}catch(e){}
+let mode='pending',col=null,syncNote='Connecting to your account…';
+const pend=new Map(),qs={},timers={},dirty=new Set();
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify([...E]));return true}catch(e){return false}};
+let quiet=false;
+const emptyEntry=(k,v)=>!v||(k==='settings'?!v.home:(!k.startsWith('p_')&&!v.s&&v.r==null&&!(v.d&&v.d.length)&&!v.m&&!(v.ph&&v.ph.length)));
+function write(k){
+  dirty.delete(k);const v=E.get(k);
+  qs[k]=(qs[k]||Promise.resolve()).then(()=>emptyEntry(k,v)?col.doc(k).delete():col.doc(k).set(v)).catch(e=>{console.warn(e);if(e&&e.code==='quota_exceeded')toast('Storage is full, so that change was not saved');else if(e&&e.code!=='unavailable')toast('That change could not be saved')});
+}
+function put(k,v,lazy){
+  if(emptyEntry(k,v))E.delete(k);else E.set(k,v);
+  if(!cache()&&WEB)toast('Your phone’s storage is full, so this change could not be saved');if(!quiet)refresh();
+  if(mode==='pending'){pend.set(k,1);return}
+  if(mode!=='cloud')return;
+  clearTimeout(timers[k]);
+  if(lazy){dirty.add(k);timers[k]=setTimeout(()=>write(k),700)}else write(k);
+}
+async function initCloud(){
+  let db=null,u=null,id=null;
+  try{if(window.claude&&claude.use){[db,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(u)id=await u.id()}}catch(e){}
+  if(!db||!id){mode='local';pend.clear();syncNote='Saved on this device only. Open it while signed in to Claude to sync.';refresh();return}
+  col=db.collection('data/users/'+id);mode='cloud';syncNote='Loading your saved places…';
+  for(const k of pend.keys())write(k);pend.clear();
+  const t=setTimeout(()=>{syncNote='Your account can’t be reached right now. Changes are kept and will sync.';refresh()},10000);
+  col.onSnapshot(s=>{
+    if(s.metadata.fromCache&&s.empty)return;
+    if(!s.metadata.fromCache){clearTimeout(t);syncNote='Synced to your Claude account.'}
+    const keep=[...dirty].map(k=>[k,E.get(k)]);E.clear();s.docs.forEach(d=>{const v=d.data();if(v)E.set(d.id,clone(v))});keep.forEach(([k,v])=>{if(v)E.set(k,v);else E.delete(k)});
+    cache();refresh();
+  },e=>{clearTimeout(t);syncNote='Sync stopped. Reload the page to reconnect.';refresh()});
+}
+
+/* ---------- names & helpers ---------- */
+function info(k){
+  const id=k.slice(2),v=E.get(k)||{};
+  if(k[0]==='c'){const m=META[id]||['Unknown','','',0,'',0,0];return{title:m[0],flag:m[4]||'🏳️',sub:CONT[m[2]]+(m[3]?'':' · not counted in the 195'),lat:m[5],lon:m[6]}}
+  if(k[0]==='n'){const p=PARKS.find(p=>p.id===id);return{title:p.name,flag:'⛰️',sub:p.state+' · National Park',lat:p.lat,lon:p.lon}}
+  const m=META[v.cid];return{title:v.name||'Unnamed place',flag:m?m[4]:'📍',sub:m?m[0]:'',lat:v.lat,lon:v.lon}
+}
+const st=k=>(E.get(k)||{}).s;
+const home=()=>(E.get('settings')||{}).home||'';
+const counted=id=>id===home()||st('c_'+id)==='e';
+const look=id=>id===home()?'h':(st('c_'+id)||'');
+const HOUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg>';
+function homeView(){const m=META[home()],a=innerWidth<600?3.3:2.5;return m?{lat:m[5],lng:m[6],altitude:a}:{lat:28,lng:-30,altitude:a}}
+function setHome(id){const prev=clone(E.get('settings')),v=clone(E.get('settings'));if(id)v.home=id;else delete v.home;put('settings',v);if(sheetK)renderSheet();toast(id?META[id][0]+' is now your home country':'Home country removed',()=>{put('settings',prev);if(sheetK)renderSheet()})}
+let ugly=0;
+function inPoly(lon,lat,f){
+  const g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  return polys.some(rings=>{let ins=false;rings.forEach((ring,ri)=>{for(let i=0,j=ring.length-1;i<ring.length;j=i++){const[xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))ins=!ins}});return ins});
+}
+const countryAt=(lat,lon)=>{const f=FEATS.find(f=>inPoly(lon,lat,f));return f?f.id:''};
+
+/* ---------- globe ---------- */
+let FEATS=[],G=null,realm='world',near=0,touched=false,flownHome=false;
+const capCol=f=>{const s=look(f.id);const on=sel===('c_'+f.id);return s==='h'?(on?'rgba(240,247,255,.62)':'rgba(225,238,255,.42)'):s==='e'&&on?'rgba(255,200,90,.62)':s==='n'&&on?'rgba(110,180,255,.55)':on?'rgba(255,255,255,.3)':s==='e'?'rgba(255,190,70,.46)':s==='n'?'rgba(80,160,255,.38)':'rgba(0,0,0,0)'};
+const strokeCol=f=>{const s=look(f.id);return s==='h'?'rgba(255,255,255,.95)':s==='e'?'rgba(255,214,130,.9)':s==='n'?'rgba(130,190,255,.85)':near?'rgba(150,200,255,.55)':'rgba(150,200,255,.18)'};
+const sideCol=f=>{const s=look(f.id);return s==='h'?'rgba(220,235,255,.3)':s==='e'?'rgba(255,180,60,.35)':s==='n'?'rgba(80,160,255,.25)':'rgba(0,0,0,0)'};
+const altFn=f=>{const s=look(f.id);return s==='h'?0.016:s==='e'?0.014:s==='n'?0.009:0.004};
+let sel='';
+function pinData(){
+  if(realm==='parks')return PARKS.map(p=>({k:'n_'+p.id,lat:p.lat,lon:p.lon}));
+  const a=[...E.keys()].filter(k=>k[0]==='p').map(k=>({k,lat:E.get(k).lat,lon:E.get(k).lon}));const m=META[home()];if(m)a.unshift({k:'home',lat:m[5],lon:m[6]});if(preview)a.push({k:'preview',lat:preview.lat,lon:preview.lon});return a;
+}
+function pinEl(d){
+  const el=document.createElement('div');el.className='pin';
+  el.innerHTML='<i>'+(d.k==='home'?HOUSE:'')+'</i><span></span>';
+  el.onclick=e=>{e.stopPropagation();if(d.k==='preview')return;openSheet(d.k==='home'?'c_'+home():d.k,true)};
+  el.addEventListener('pointerdown',e=>e.stopPropagation());
+  d.el=el;styPin(d);return el;
+}
+function styPin(d){if(d.k==='preview'){d.el.className='pin preview';d.el.lastChild.textContent=preview?preview.n:'';return}if(d.k==='home'){d.el.className='pin home';d.el.lastChild.textContent='Home';return}const s=st(d.k)||'u';d.el.className='pin '+s+(d.k[0]==='n'?' park':'');d.el.lastChild.textContent=info(d.k).title}
+let pins=[];
+function initGlobe(topo){
+  FEATS=topojson.feature(topo,topo.objects.countries).features.filter(f=>f.id!=='010');
+  G=new Globe($('globe'),{animateIn:true})
+    .backgroundColor('rgba(0,0,0,0)')
+    .globeImageUrl('earth-night.jpg')
+    .showAtmosphere(true).atmosphereColor('#3d8bff').atmosphereAltitude(.2)
+    .polygonsData(FEATS).polygonCapColor(capCol).polygonSideColor(sideCol).polygonStrokeColor(strokeCol).polygonAltitude(altFn)
+    .polygonCapCurvatureResolution(5).polygonsTransitionDuration(300)
+    .onPolygonClick((f,ev,c)=>{if(dropping)return drop(c.lat,c.lng);if(realm==='world')openSheet('c_'+f.id,true)})
+    .onGlobeClick(c=>{if(dropping)drop(c.lat,c.lng)})
+    .htmlElementsData([]).htmlLat('lat').htmlLng('lon').htmlAltitude(.02).htmlElement(pinEl).htmlTransitionDuration(0)
+    .onZoom(p=>{document.body.classList.toggle('near2',p.altitude<0.4);const n=p.altitude<0.9?1:0;if(n!==near){near=n;document.body.classList.toggle('near',!!n);tone();if(realm==='world')G.polygonStrokeColor(strokeCol)}});
+  const c=G.controls();c.autoRotate=true;c.autoRotateSpeed=.35;c.minDistance=106;c.maxDistance=520;c.enableDamping=true;
+  G.renderer().domElement.addEventListener('pointerdown',()=>{c.autoRotate=false;touched=true},{once:true});
+  flownHome=!!home();G.pointOfView(homeView());
+  resize();tone();setPins();lastSig='';refresh();
+  $('loading').remove();
+}
+function tone(){
+  if(!G)return;const m=G.globeMaterial();if(!m||!m.color)return;
+  if(realm==='parks')m.color.set(near?'#6fa38a':'#b9ffd9');else m.color.set(near?'#7a8496':'#ffffff');
+}
+function setPins(){if(!G)return;pins=pinData();G.htmlElementsData(pins)}
+function resize(){if(G){G.width(innerWidth);G.height(innerHeight)}stars()}
+addEventListener('resize',resize);
+fetch('world.json').then(r=>r.json()).then(initGlobe).catch(()=>{$('loading').textContent='The globe could not load. Check your connection and reopen.'});
+function fly(lat,lon,alt){if(G)G.pointOfView({lat,lng:lon,altitude:alt||1.3},900);if(G)G.controls().autoRotate=false}
+
+/* ---------- realm ---------- */
+function setRealm(r,noFly){
+  realm=r;document.body.classList.toggle('parks',r==='parks');
+  $('rw').setAttribute('aria-pressed',r==='world');$('rp').setAttribute('aria-pressed',r==='parks');
+  if(G){G.polygonsData(r==='world'?FEATS:[]);G.atmosphereColor(r==='world'?'#3d8bff':'#3ddc97');tone();setPins();
+    if(noFly);else if(r==='parks')G.pointOfView({lat:42,lng:-112,altitude:1.5},1200);else G.pointOfView(homeView(),1200)}
+  kind=r==='parks'?'n':'c';closeSheet();refresh();
+}
+$('rw').onclick=()=>setRealm('world');$('rp').onclick=()=>setRealm('parks');
+
+/* ---------- tabs ---------- */
+let tab='globe';
+function setTab(t){tab=t;['Globe','Search','List','Stats'].forEach(n=>$('t'+n).setAttribute('aria-pressed',t===n.toLowerCase()));$('listP').classList.toggle('on',t==='list');$('statsP').classList.toggle('on',t==='stats');$('searchP').classList.toggle('on',t==='search');document.body.classList.toggle('paneled',t!=='globe');if(t==='search'){if(sheetK||preview)closeSheet();$('sq').focus();$('sq').select();renderSearch()}refresh()}
+$('tGlobe').onclick=()=>setTab('globe');$('tSearch').onclick=()=>setTab('search');$('tList').onclick=()=>setTab('list');$('tStats').onclick=()=>setTab('stats');
+$('tAdd').onclick=()=>{if(realm==='parks'){kind='n';setTab('list');return}openAdd()};
+
+/* ---------- list ---------- */
+let kind='c',filt='all';
+const KINDS=[['c','Countries'],['p','Places'],['n','Parks']],FILTS=[['all','All'],['e','Explored'],['n','Next up'],['u','Not yet']];
+$('kindSeg').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;renderList()}};
+$('fSeg').onclick=e=>{const b=e.target.closest('button');if(b){filt=b.dataset.k;renderList()}};
+$('q').oninput=()=>renderList();
+const tagH=s=>s==='e'?'<span class="tag e">Explored</span>':s==='n'?'<span class="tag n">Next up</span>':'';
+const rtH=k=>{const r=(E.get(k)||{}).r;return r!=null?'<span class="rt">'+r.toFixed(1)+'</span>':''};
+function renderList(){
+  $('listH').textContent=realm==='parks'?'National Parks':'Your world';
+  $('kindSeg').innerHTML=KINDS.map(([k,l])=>'<button data-k="'+k+'" aria-pressed="'+(kind===k)+'">'+l+'</button>').join('');
+  $('fSeg').innerHTML=FILTS.filter(f=>kind!=='p'||f[0]!=='u').map(([k,l])=>'<button data-k="'+k+'" aria-pressed="'+(filt===k)+'">'+l+'</button>').join('');
+  const q=norm($('q').value.trim());
+  let keys;
+  if(kind==='c')keys=Object.keys(META).map(id=>'c_'+id);
+  else if(kind==='n')keys=PARKS.map(p=>'n_'+p.id);
+  else keys=[...E.keys()].filter(k=>k[0]==='p');
+  keys=keys.filter(k=>{const s=k==='c_'+home()?'e':(st(k)||'u');return(filt==='all'||filt===s)&&(!q||norm(info(k).title+' '+info(k).sub).includes(q))});
+  const row=k=>{const i=info(k),s=st(k),hm=k==='c_'+home();return '<div class="row"><button class="row" style="border:0;padding:0;min-height:0" data-o="'+esc(k)+'"><span class="fl">'+esc(i.flag)+'</span><span class="nm">'+esc(i.title)+'<small>'+esc(i.sub)+'</small></span>'+rtH(k)+(hm?'<span class="tag h">Home</span>':tagH(s))+'</button>'+(k[0]==='p'?'':hm?'<span class="mark h" role="img" aria-label="Home country">'+HOUSE+'</span>':'<button class="mark '+(s||'')+'" data-t="'+esc(k)+'" aria-label="Mark '+esc(i.title)+' explored">'+(s==='e'?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':'')+'</button>')+'</div>'};
+  let h='';
+  if(!keys.length)h='<p class="empty">'+(kind==='p'&&!q?'No places yet. Tap + to add a city, landmark or any spot on the globe.':'Nothing matches.')+'</p>';
+  else if(kind==='c'){
+    for(const c of Object.keys(CONT)){const ks=keys.filter(k=>META[k.slice(2)][2]===c).sort((a,b)=>info(a).title.localeCompare(info(b).title));if(!ks.length)continue;
+      const all=Object.entries(META).filter(([i,m])=>m[2]===c&&m[3]),ex=all.filter(([i])=>counted(i)).length;
+      h+='<div class="grp"><span>'+CONT[c]+'</span><span>'+ex+' of '+all.length+'</span></div>'+ks.map(row).join('')}
+  }else{
+    if(kind==='p')keys.sort((a,b)=>((E.get(b).d||[]).slice(-1)[0]||'').localeCompare((E.get(a).d||[]).slice(-1)[0]||'')||(E.get(b).t||0)-(E.get(a).t||0));
+    h=keys.map(row).join('');
+  }
+  $('rows').innerHTML=h;
+}
+$('rows').onclick=e=>{
+  const t=e.target.closest('[data-t]');if(t){const k=t.dataset.t,v=clone(E.get(k)),prev=clone(E.get(k));v.s=v.s==='e'?undefined:'e';if(!v.s)delete v.s;put(k,v);undoable((v.s?'Explored ':'Unmarked ')+info(k).title,k,prev);return}
+  const o=e.target.closest('[data-o]');if(o){openSheet(o.dataset.o,true)}
+};
+
+/* ---------- stats ---------- */
+function renderStats(){
+  const ex=Object.entries(META).filter(([i,m])=>m[3]&&counted(i)).length;
+  const pct=Math.round(ex/TOTAL*1000)/10;
+  const parksEx=PARKS.filter(p=>st('n_'+p.id)==='e').length;
+  const places=[...E.keys()].filter(k=>k[0]==='p');
+  const nextC=Object.keys(META).filter(i=>st('c_'+i)==='n').length+PARKS.filter(p=>st('n_'+p.id)==='n').length+places.filter(k=>st(k)==='n').length;
+  const terr=Object.entries(META).filter(([i,m])=>!m[3]&&counted(i)).length;
+  const photos=[...E.values()].reduce((a,v)=>a+(v.ph?v.ph.filter(okPh).length:0),0);
+  const rated=[...E.keys()].filter(k=>E.get(k).r!=null).sort((a,b)=>E.get(b).r-E.get(a).r).slice(0,8);
+  const conts=Object.keys(CONT).filter(c=>c!=='AN').map(c=>{const all=Object.entries(META).filter(([i,m])=>m[2]===c&&m[3]);const n=all.filter(([i])=>counted(i)).length;return[c,n,all.length]});
+  $('statsW').innerHTML='<h2>Your progress</h2>'+
+  '<div class="big"><b>'+ex+'</b><span>of '+TOTAL+' countries explored</span></div><div class="bar"><i style="width:'+pct+'%"></i></div><p class="note">'+pct+'% of the world'+(terr?' · plus '+terr+' territor'+(terr>1?'ies':'y'):'')+'</p>'+
+  '<h3>Home country</h3><select class="search" id="homeSel" aria-label="Home country"><option value="">Not set</option>'+Object.entries(META).sort((a,b)=>a[1][0].localeCompare(b[1][0])).map(([i,m])=>'<option value="'+esc(i)+'"'+(i===home()?' selected':'')+'>'+esc((m[4]?m[4]+' ':'')+m[0])+'</option>').join('')+'</select>'+
+  '<h3>By continent</h3>'+conts.map(([c,n,t])=>'<div class="cl"><span>'+CONT[c]+'</span><div class="bar"><i style="width:'+(n/t*100)+'%"></i></div><span>'+n+' / '+t+'</span></div>').join('')+
+  '<h3>US National Parks</h3><div class="big"><b style="color:#4be3a0">'+parksEx+'</b><span>of '+PARKS.length+' parks explored</span></div><div class="bar g"><i style="width:'+(parksEx/PARKS.length*100)+'%"></i></div>'+
+  '<div class="tiles"><div class="tile"><b>'+places.filter(k=>st(k)!=='n').length+'</b><span>Places pinned</span></div><div class="tile"><b>'+nextC+'</b><span>Next up</span></div><div class="tile"><b>'+photos+'</b><span>Photos</span></div><div class="tile"><b>'+conts.filter(c=>c[1]).length+'</b><span>Continents</span></div></div>'+
+  '<h3>Top rated</h3>'+(rated.length?'<div class="rows">'+rated.map(k=>{const i=info(k);return '<button class="row" data-o="'+esc(k)+'"><span class="fl">'+esc(i.flag)+'</span><span class="nm">'+esc(i.title)+'<small>'+esc(i.sub)+'</small></span><span class="rt">'+E.get(k).r.toFixed(1)+'</span></button>'}).join('')+'</div>':'<p class="empty">Rate a country, place or park out of 10 and your favourites show up here.</p>')+
+  '<h3>Saving</h3><p class="note" id="sync">'+esc(syncNote)+'</p>'+
+  (WEB?'<p class="note">'+esc(lastBackupNote())+'</p><div class="acts"><button class="btn pri" id="bFile">Make a backup file</button><label class="btn" for="restFile">Restore from a file</label></div>':'')+
+  '<div class="acts"><button class="btn" id="bCopy">Copy a backup</button><button class="btn" id="bRest">Paste a backup</button></div><div id="restBox"></div>'+
+  '<p class="note" style="margin-top:28px">Night Earth image: NASA. Map data: Natural Earth. City data: GeoNames (CC BY 4.0).</p>';
+}
+$('statsW').onchange=e=>{if(e.target.id==='homeSel')setHome(e.target.value)};
+$('statsW').onclick=async e=>{
+  const o=e.target.closest('[data-o]');if(o)return openSheet(o.dataset.o,true);
+  if(e.target.id==='bCopy'){try{await navigator.clipboard.writeText(JSON.stringify({app:'terracognita',v:1,entries:[...E]}));toast('Backup copied. Paste it into Notes to keep it safe.')}catch(err){toast('Copy was blocked by the browser')}}
+  if(e.target.id==='bRest'){$('restBox').innerHTML='<textarea class="search" id="restT" placeholder="Paste a backup here"></textarea><button class="btn pri" id="bRestGo">Restore</button>'}
+  if(e.target.id==='bRestGo'){try{const n=await restore(JSON.parse($('restT').value));toast('Backup restored: '+n+' item'+(n===1?'':'s'));$('restBox').innerHTML=''}catch(err){toast('That doesn’t look like a Terra Cognita backup')}}
+  if(e.target.id==='bFile'){const b=e.target;b.disabled=true;b.textContent='Preparing…';try{readyFile=await makeBackupFile();b.outerHTML='<button class="btn pri" id="bSave">Save backup ('+fmtSize(readyFile.size)+')</button>'}catch(err){b.disabled=false;b.textContent='Make a backup file';toast('The backup could not be made')}}
+  if(e.target.id==='bSave'&&readyFile){const f=readyFile;let done=false;
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Terra Cognita backup'});done=true}}catch(err){if(err&&err.name==='AbortError')return}
+    if(!done){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    try{localStorage.setItem('terracognita.lastBackup',String(Date.now()))}catch(err){}
+    readyFile=null;toast('Backup saved. Keep it in Files or iCloud Drive.');renderStats()}
+};
+
+/* ---------- count + refresh ---------- */
+let lastSig='';
+function refresh(){
+  const ex=Object.entries(META).filter(([i,m])=>m[3]&&counted(i)).length;
+  const pe=PARKS.filter(p=>st('n_'+p.id)==='e').length;
+  $('count').innerHTML=realm==='parks'?'<b>'+pe+'</b> of '+PARKS.length+' parks explored':'<b>'+ex+'</b> of '+TOTAL+' countries · '+Math.round(ex/TOTAL*100)+'%';
+  const sig=realm+sel+home()+[...E].filter(([k])=>k[0]==='c').map(([k,v])=>k+v.s).join();
+  if(G&&sig!==lastSig){lastSig=sig;if(realm==='world')G.polygonCapColor(capCol).polygonStrokeColor(strokeCol).polygonSideColor(sideCol).polygonAltitude(altFn)}
+  if(G&&home()&&!flownHome){flownHome=true;if(!touched&&realm==='world'&&!sheetK)G.pointOfView(homeView(),1200)}
+  if(G){const want=pinData();if(want.length!==pins.length||want.some((d,i)=>d.k!==pins[i].k||d.lat!==pins[i].lat))setPins();else pins.forEach(d=>d.el&&styPin(d))}
+  if(tab==='list')renderList();
+  if(tab==='stats')renderStats();
+  if(sheetK&&!$('sheet').contains(document.activeElement))renderSheet();
+}
+
+/* ---------- toast / undo ---------- */
+let tt=0,undoFn=null;
+function toast(msg,fn){$('toastT').textContent=msg;undoFn=fn||null;$('toastB').style.display=fn?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),fn?5000:3200)}
+$('toastB').onclick=()=>{if(undoFn)undoFn();$('toast').classList.remove('on')};
+function undoable(msg,k,prev){toast(msg,()=>put(k,prev))}
+
+/* ---------- sheet ---------- */
+let sheetK='';
+function openSheet(k,flyTo){
+  sheetK=k;sel=k[0]==='c'?k:'';preview=null;
+  if(tab!=='globe')setTab('globe');
+  renderSheet();$('sheet').classList.add('on');$('sheet').scrollTop=0;shift(1);
+  const i=info(k);if(flyTo&&i.lat!=null)fly(i.lat,i.lon,k[0]==='c'?1.6:0.7);
+  refresh();
+}
+function shift(on){if(G&&innerWidth<820)G.globeOffset([0,on?-innerHeight*.3:0])}
+function closeSheet(){sheetK='';sel='';preview=null;shift(0);$('sheet').classList.remove('on');refresh()}
+function renderSheet(){
+  const k=sheetK,v=E.get(k)||{},i=info(k),isP=k[0]==='p',isHome=k==='c_'+home();
+  if(isP&&!E.has(k)){closeSheet();return}
+  const r=v.r;
+  let here='';
+  if(k[0]==='c'){const ps=[...E.keys()].filter(p=>p[0]==='p'&&E.get(p).cid===k.slice(2));
+    here='<h3>Places in '+esc(i.title)+'</h3>'+(ps.length?'<div class="rows">'+ps.map(p=>'<button class="row" data-o="'+esc(p)+'"><span class="fl">📍</span><span class="nm">'+esc(E.get(p).name)+'</span>'+rtH(p)+tagH(st(p))+'</button>').join('')+'</div>':'')+'<div class="acts" style="margin-top:8px"><button class="btn" data-a="addhere">Add a place in '+esc(i.title)+'</button></div>'}
+  $('sheet').innerHTML='<div class="grab"></div>'+
+   '<div class="sh"><span class="fl">'+esc(i.flag)+'</span><div style="flex:1">'+(isP?'<input id="nameI" value="'+esc(v.name||'')+'" placeholder="Name this place" aria-label="Place name">':'<h2>'+esc(i.title)+'</h2>')+'<small>'+esc(i.sub)+'</small></div><button class="x" data-a="close" aria-label="Close">×</button></div>'+
+   (isHome?'<button class="homeb" data-a="unhome" aria-pressed="true">'+HOUSE+'My home country</button><p class="note" style="margin:6px 0 0">Counts toward your total. Tap to unset.</p>':'<div class="stat2"><button class="e" data-a="se" aria-pressed="'+(v.s==='e')+'">Explored</button><button class="n" data-a="sn" aria-pressed="'+(v.s==='n')+'">Next up</button></div>'+(k[0]==='c'?'<button class="sethome" data-a="sethome">'+HOUSE+'Set as my home country</button>':''))+
+   '<div class="photos">'+(v.ph||[]).filter(okPh).map((id,n)=>'<img data-pid="'+esc(id)+'" alt="Photo '+(n+1)+'" data-ph="'+esc(id)+'">').join('')+'<label class="addph" for="file">＋<br>Add photos</label></div>'+
+   '<h3>Rating</h3><div class="rate"><b id="rv">'+(r!=null?r.toFixed(1):'–')+'<small>/10</small></b><button class="pm" data-a="rm" aria-label="Lower rating">−</button><input type="range" id="rI" min="0" max="10" step="0.1" value="'+(r!=null?r:5)+'" aria-label="Rating out of 10"><button class="pm" data-a="rp" aria-label="Raise rating">+</button></div>'+(r!=null?'<button class="note" data-a="rc" style="padding:6px 0">Clear rating</button>':'')+
+   '<h3>Dates visited</h3><div class="dates">'+(v.d||[]).map((d,n)=>'<span class="chip">'+esc(fmtDate(d))+'<button data-dd="'+n+'" aria-label="Remove date">×</button></span>').join('')+'<input type="date" id="dI" max="'+todayStr()+'" aria-label="Add a date"></div>'+
+   '<h3>Memories</h3><textarea class="search" id="mI" placeholder="What do you want to remember about this place?">'+esc(v.m||'')+'</textarea>'+
+   here+
+   (isP?'<div class="acts"><button class="btn" data-a="move">Move pin</button><button class="btn del" data-a="delp">Delete place</button></div>':'');
+  hydrate($('sheet'));
+}
+const cur=()=>clone(E.get(sheetK));
+$('sheet').addEventListener('click',e=>{
+  const a=e.target.closest('[data-a]'),k=sheetK;
+  const ph=e.target.closest('[data-ph]');if(ph){openViewer(ph.dataset.ph);return}
+  const dd=e.target.closest('[data-dd]');if(dd){const v=cur();v.d.splice(+dd.dataset.dd,1);put(k,v);renderSheet();return}
+  const o=e.target.closest('[data-o]');if(o){openSheet(o.dataset.o,true);return}
+  if(!a)return;const act=a.dataset.a,v=cur(),prev=clone(E.get(k));
+  if(act==='close')closeSheet();
+  if(act==='se'||act==='sn'){const s=act==='se'?'e':'n';if(v.s===s)delete v.s;else v.s=s;put(k,v);renderSheet();undoable((v.s?(v.s==='e'?'Explored ':'Next up: '):'Cleared ')+info(k).title,k,prev)}
+  if(act==='rm'||act==='rp'){v.r=Math.max(0,Math.min(10,Math.round(((v.r!=null?v.r:5)+(act==='rp'?.1:-.1))*10)/10));put(k,v,true);renderSheet()}
+  if(act==='rc'){delete v.r;put(k,v);renderSheet()}
+  if(act==='sethome')setHome(k.slice(2));
+  if(act==='unhome')setHome('');
+  if(act==='addhere'){const id=k.slice(2);openAdd(id)}
+  if(act==='move'){startDrop(k)}
+  if(act==='delp'){closeSheet();E.delete(k);put(k,null);toast('Deleted '+(prev.name||'place'),()=>put(k,prev))}
+});
+$('sheet').addEventListener('input',e=>{
+  const k=sheetK,v=cur();
+  if(e.target.id==='rI'){v.r=Math.round(+e.target.value*10)/10;$('rv').firstChild.textContent=v.r.toFixed(1);put(k,v,true)}
+  if(e.target.id==='mI'){v.m=e.target.value;put(k,v,true)}
+  if(e.target.id==='nameI'){v.name=e.target.value;put(k,v,true)}
+});
+$('sheet').addEventListener('change',e=>{
+  if(e.target.id==='dI'&&e.target.value){const v=cur();v.d=[...(v.d||[]),e.target.value].sort();if(!v.s)v.s='e';put(sheetK,v);e.target.blur();renderSheet()}
+  if(e.target.id==='rI'){e.target.blur();renderSheet()}
+});
+
+/* ---------- photos ---------- */
+async function shrink(f){
+  try{const b=await createImageBitmap(f);const s=Math.min(1,1800/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return f}
+}
+$('file').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';const k=sheetK;if(!files.length||!k)return;
+  if(WEB){toast('Saving '+files.length+' photo'+(files.length>1?'s':'')+'…');
+    for(const f of files){try{const b=await shrink(f);const id='l_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);await PDB.put(id,b);const v=clone(E.get(k));v.ph=[...(v.ph||[]),id];if(k[0]!=='p'&&!v.s)v.s='e';put(k,v);if(sheetK===k)renderSheet()}catch(err){toast('A photo could not be saved. Your phone may be low on space.')}}
+    return}
+  let A=null;try{A=window.claude&&await claude.use('assets')}catch(err){}
+  if(!A){toast('Photos need you to be signed in to Claude on this device');return}
+  toast('Uploading '+files.length+' photo'+(files.length>1?'s':'')+'…');
+  for(const f of files){try{const r=await A.upload(await shrink(f));const v=clone(E.get(k));v.ph=[...(v.ph||[]),r.id];if(k[0]!=='p'&&!v.s)v.s='e';put(k,v);if(sheetK===k)renderSheet()}catch(err){toast(err&&err.code==='unsupported_type'?err.message:'A photo could not be uploaded')}}
+};
+let vId='';
+function openViewer(id){vId=id;$('vImg').removeAttribute('src');photoURL(id).then(u=>{if(u&&vId===id)$('vImg').src=u});$('viewer').classList.add('on')}
+$('vClose').onclick=()=>$('viewer').classList.remove('on');
+$('vDel').onclick=()=>{const k=sheetK,v=cur(),prev=clone(E.get(k));v.ph=(v.ph||[]).filter(x=>x!==vId);put(k,v);$('viewer').classList.remove('on');renderSheet();toast('Photo removed',()=>{put(k,prev);renderSheet()})};
+
+/* ---------- add place ---------- */
+let CITIES=null;
+async function loadCities(){if(CITIES)return CITIES;const t=await (await fetch('cities.txt')).text();CITIES=t.split('\n').map(l=>{const[n,c,la,lo]=l.split('|');return{n,c,la:+la,lo:+lo,s:norm(n)}});return CITIES}
+let addCid='';
+function openAdd(cid){
+  addCid=cid||'';sheetK='';sel='';if(tab!=='globe')setTab('globe');
+  const m=META[addCid];
+  $('sheet').innerHTML='<div class="grab"></div><div class="sh"><span class="fl">📍</span><div style="flex:1"><h2>Add a place</h2><small>'+(m?'In '+esc(m[0]):'A city, landmark or any spot on Earth')+'</small></div><button class="x" data-a="close" aria-label="Close">×</button></div>'+
+  '<input class="search" id="cityQ" type="search" placeholder="Search for a city" autocomplete="off" style="margin-top:16px"><div class="sug rows" id="sug"></div>'+
+  '<h3>Or a landmark, park or anywhere else</h3><button class="btn pri" data-a="drop" style="width:100%">Drop a pin on the globe</button>';
+  $('sheet').classList.add('on');setTimeout(()=>$('cityQ')&&$('cityQ').focus(),300);loadCities();
+}
+$('sheet').addEventListener('input',async e=>{
+  if(e.target.id!=='cityQ')return;const q=norm(e.target.value.trim());if(!q){$('sug').innerHTML='';return}
+  const C=await loadCities();const res=[];
+  const score=c=>(c.s.startsWith(q)?0:2)+(addCid&&c.c!==addCid?1:0);
+  for(const c of C){if(c.s.includes(q)){res.push(c);if(res.length>400)break}}
+  res.sort((a,b)=>score(a)-score(b));
+  $('sug').innerHTML=res.slice(0,8).map(c=>{const m=META[c.c];return '<button class="row" data-city="'+C.indexOf(c)+'"><span class="fl">'+esc(m?m[4]:'')+'</span><span class="nm">'+esc(c.n)+'<small>'+esc(m?m[0]:'')+'</small></span></button>'}).join('')||'<p class="empty">No city by that name. Try dropping a pin instead.</p>';
+});
+$('sheet').addEventListener('click',e=>{
+  const b=e.target.closest('[data-city]');if(b){const c=CITIES[+b.dataset.city];newPlace(c.n,c.la,c.lo,c.c);return}
+  const pv=e.target.closest('[data-pv]');if(pv&&preview){const p=preview;preview=null;newPlace(p.n,p.lat,p.lon,p.c,pv.dataset.pv);return}
+  const a=e.target.closest('[data-a="drop"]');if(a)startDrop('');
+});
+function newPlace(name,lat,lon,cid,s){
+  s=s||'e';
+  const k='p_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  put(k,{name,lat,lon,cid:cid||'',s,t:Date.now()});
+  if(cid&&s==='e'&&cid!==home()&&!st('c_'+cid)){put('c_'+cid,{...clone(E.get('c_'+cid)),s:'e'});toast((META[cid]?META[cid][0]:'Country')+' marked Explored too')}
+  openSheet(k,true);
+  if(!name)setTimeout(()=>$('nameI')&&$('nameI').focus(),350);
+}
+let dropping=false,dropK='';
+function startDrop(k){dropping=true;dropK=k;$('sheet').classList.remove('on');$('bannerText').textContent=k?'Tap the new spot for this pin':'Tap the spot on the globe';$('banner').classList.add('on');if(G)G.controls().autoRotate=false}
+function endDrop(){dropping=false;$('banner').classList.remove('on')}
+$('bannerX').onclick=()=>{endDrop();if(dropK)openSheet(dropK)};
+function drop(lat,lon){
+  const k=dropK;endDrop();const cid=countryAt(lat,lon);
+  if(k){const v=cur();Object.assign(v,{lat,lon,cid});put(k,v);openSheet(k)}else newPlace('',lat,lon,cid);
+}
+
+/* ---------- on-device photos (website build) ---------- */
+const okPh=id=>typeof id==='string'&&(!WEB||id.startsWith('l_'));
+const PDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('terracognita',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async tx(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('photos',mode),r=fn(t.objectStore('photos'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  put(id,b){return this.tx('readwrite',o=>o.put(b,id))},get(id){return this.tx('readonly',o=>o.get(id))},del(id){return this.tx('readwrite',o=>o.delete(id))},keys(){return this.tx('readonly',o=>o.getAllKeys())}};
+const purls=new Map();
+async function photoURL(id){if(!id.startsWith('l_'))return '/_blob/'+encodeURIComponent(id);if(purls.has(id))return purls.get(id);try{const b=await PDB.get(id);if(!b)return '';const u=URL.createObjectURL(b);purls.set(id,u);return u}catch(e){return ''}}
+function hydrate(root){root.querySelectorAll('img[data-pid]').forEach(async im=>{const u=await photoURL(im.dataset.pid);if(u)im.src=u})}
+async function gcPhotos(){try{const used=new Set();for(const v of E.values())(v.ph||[]).forEach(id=>used.add(id));for(const id of await PDB.keys())if(!used.has(id))await PDB.del(id)}catch(e){}}
+function initLocal(){
+  mode='local';pend.clear();syncNote='Saved on this phone only. Make a backup file now and then so you never lose anything.';
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  setTimeout(gcPhotos,15000);installTip();refresh();
+}
+function installTip(){
+  let seen=null;try{seen=localStorage.getItem('terracognita.tip')}catch(e){}
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(!ios||installed||seen)return;
+  const d=document.createElement('div');d.id='tip';
+  d.innerHTML='<span>Install it before you start: tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button aria-label="Dismiss">×</button>';
+  document.body.appendChild(d);d.querySelector('button').onclick=()=>{d.remove();try{localStorage.setItem('terracognita.tip','1')}catch(e){}};
+}
+const fmtSize=b=>b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+function lastBackupNote(){let t=0;try{t=+localStorage.getItem('terracognita.lastBackup')||0}catch(e){}return t?'Last backup file: '+new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'No backup file yet.'}
+const toData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+async function makeBackupFile(){
+  const photos={};
+  if(WEB)for(const v of E.values())for(const id of (v.ph||[]))if(id.startsWith('l_')&&!photos[id]){const b=await PDB.get(id);if(b)photos[id]=await toData(b)}
+  return new File([JSON.stringify({app:'terracognita',v:1,made:Date.now(),entries:[...E],photos})],'terra-cognita-backup-'+todayStr()+'.json',{type:'application/json'});
+}
+async function restore(j){
+  if(!j||j.app!=='terracognita'||!Array.isArray(j.entries))throw new Error('not a backup');
+  if(WEB&&j.photos&&typeof j.photos==='object')for(const [id,d] of Object.entries(j.photos))if(/^l_[a-z0-9]+$/.test(id)&&typeof d==='string'&&d.startsWith('data:image/'))await PDB.put(id,await (await fetch(d)).blob());
+  let n=0;quiet=true;
+  try{for(const [k,v] of j.entries)if((k==='settings'||/^[cnp]_[\w.~:@+-]+$/.test(k))&&v&&typeof v==='object'&&!Array.isArray(v)){const c=clone(v);if(Array.isArray(c.ph))c.ph=c.ph.filter(okPh);put(k,c);n++}}
+  finally{quiet=false}
+  refresh();return n;
+}
+let readyFile=null;
+$('restFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=await restore(JSON.parse(await f.text()));toast('Backup restored: '+n+' item'+(n===1?'':'s'))}catch(err){toast('That file doesn’t look like a Terra Cognita backup')}};
+
+/* ---------- search ---------- */
+let stok=0,preview=null;
+$('sq').placeholder={c:'Search countries',cpn:'Search countries, places, parks',all:'Search countries, cities, parks'}[SCOPE];
+const HINT={c:'Type a country to fly there.',cpn:'Type a country, a place you pinned, or a national park.',all:'Type a country, a city, a place you pinned, or a national park.'}[SCOPE];
+const sHit=(t,q)=>{const n=norm(t);return n.startsWith(q)?0:n.split(/[\s\-'’.(),]+/).some(w=>w&&w.startsWith(q))?1:n.includes(q)?2:-1};
+async function renderSearch(){
+  const tok=++stok,q=norm($('sq').value.trim());
+  if(!q){$('sres').innerHTML='<p class="empty">'+esc(HINT)+'</p>';return}
+  const res=[];
+  for(const [id,m] of Object.entries(META)){let h=sHit(m[0],q);if(h<0&&ALIAS[id]){const hs=ALIAS[id].split('|').map(a=>sHit(a,q)).filter(x=>x>=0);if(hs.length)h=Math.min(...hs)+1}if(h>=0)res.push({h,g:0,k:'c_'+id})}
+  if(SCOPE!=='c'){
+    for(const k of E.keys())if(k[0]==='p'){const h=sHit(E.get(k).name||'',q);if(h>=0)res.push({h,g:1,k})}
+    for(const p of PARKS){const h=sHit(p.name,q);if(h>=0)res.push({h,g:2,k:'n_'+p.id})}
+  }
+  res.sort((a,b)=>a.h-b.h||a.g-b.g);
+  const row=r=>{const i=info(r.k),hm=r.k==='c_'+home(),sub=r.g===0?'Country · '+i.sub:r.g===1?'Your place'+(i.sub?' · '+i.sub:''):'National park · '+i.sub.replace(' · National Park','');
+    return '<button class="row" data-go="'+esc(r.k)+'"><span class="fl">'+esc(i.flag)+'</span><span class="nm">'+esc(i.title)+'<small>'+esc(sub)+'</small></span>'+(hm?'<span class="tag h">Home</span>':tagH(st(r.k)))+'</button>'};
+  let h=res.slice(0,20).map(row).join('');
+  if(SCOPE==='all'&&q.length>=2){
+    const C=await loadCities();if(tok!==stok)return;
+    const cs=[];for(let n=0;n<C.length&&cs.length<8;n++)if(C[n].s.startsWith(q))cs.push(n);
+    if(cs.length)h+='<div class="grp"><span>Cities</span></div>'+cs.map(n=>{const c=C[n],m=META[c.c];return '<button class="row" data-city="'+n+'"><span class="fl">'+esc(m?m[4]:'📍')+'</span><span class="nm">'+esc(c.n)+'<small>'+esc('City'+(m?' · '+m[0]:''))+'</small></span></button>'}).join('');
+  }
+  if(tok!==stok)return;
+  $('sres').innerHTML=h||'<p class="empty">No matches. Check the spelling or try another name.</p>';
+}
+function goTo(k){$('sq').blur();const r=k[0]==='n'?'parks':'world';if(realm!==r)setRealm(r,true);openSheet(k,true)}
+function previewCity(c){
+  $('sq').blur();
+  const have=[...E.keys()].find(k=>k[0]==='p'&&E.get(k).name===c.n&&E.get(k).cid===c.c);if(have)return goTo(have);
+  if(realm!=='world')setRealm('world',true);
+  if(tab!=='globe')setTab('globe');
+  sheetK='';sel='';preview={n:c.n,lat:c.la,lon:c.lo,c:c.c};
+  const m=META[c.c];
+  $('sheet').innerHTML='<div class="grab"></div><div class="sh"><span class="fl">'+esc(m?m[4]:'📍')+'</span><div style="flex:1"><h2>'+esc(c.n)+'</h2><small>'+esc(m?m[0]:'')+'</small></div><button class="x" data-a="close" aria-label="Close">×</button></div>'+
+    '<p class="note" style="margin:16px 0 0">Add '+esc(c.n)+' to your places as</p><div class="stat2" style="margin-top:8px"><button class="e" data-pv="e">Explored</button><button class="n" data-pv="n">Next up</button></div>'+
+    (m?'<div class="acts"><button class="btn" data-o="c_'+esc(c.c)+'">Open '+esc(m[0])+'</button></div>':'');
+  $('sheet').classList.add('on');$('sheet').scrollTop=0;shift(1);refresh();fly(c.la,c.lo,0.6);
+}
+$('sq').addEventListener('input',renderSearch);
+$('sq').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('sres').querySelector('button');if(f){e.preventDefault();f.click()}}});
+$('sres').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g)return goTo(g.dataset.go);
+  const c=e.target.closest('[data-city]');if(c&&CITIES)previewCity(CITIES[+c.dataset.city]);
+});
+
+/* ---------- start ---------- */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('viewer').classList.contains('on'))$('viewer').classList.remove('on');else if(dropping)endDrop();else if(tab==='search')setTab('globe');else closeSheet()}});
+refresh();if(WEB)initLocal();else initCloud();
+if(!E.size)setTimeout(()=>toast('Tap any country on the globe to start'),2500);
+}
+</script>
+</body>
+</html>
